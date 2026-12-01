@@ -34,7 +34,7 @@ const useSoundEffects = (isMuted) => {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(587.33, now);
       osc.frequency.exponentialRampToValueAtTime(880, now + 0.045);
-      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.setValueAtTime(0.11, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -55,7 +55,7 @@ const useSoundEffects = (isMuted) => {
         const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now + idx * 0.065);
-        gain.gain.setValueAtTime(0.14, now + idx * 0.065);
+        gain.gain.setValueAtTime(0.13, now + idx * 0.065);
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.28);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -76,7 +76,7 @@ const useSoundEffects = (isMuted) => {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(1046.5, now);
       osc.frequency.exponentialRampToValueAtTime(1318.5, now + 0.09);
-      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.setValueAtTime(0.12, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -97,7 +97,6 @@ const BackgroundAnimation = ({ theme }) => {
   const mouseRef = useRef({ x: -9999, y: -9999, normX: 0, normY: 0 });
   const ripplesRef = useRef([]);
 
-  // 2A. Interactive Responsive ASCII Field Canvas
   useEffect(() => {
     const canvas = asciiCanvasRef.current;
     if (!canvas) return;
@@ -123,19 +122,16 @@ const BackgroundAnimation = ({ theme }) => {
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Responsive cell density based on viewport width
-      cellW = w < 640 ? 22 : w < 1024 ? 19 : 17;
-      cellH = w < 640 ? 26 : w < 1024 ? 23 : 21;
+      cellW = w < 640 ? 24 : w < 1024 ? 19 : 17;
+      cellH = w < 640 ? 28 : w < 1024 ? 23 : 21;
       cols = Math.ceil(w / cellW) + 1;
       rows = Math.ceil(h / cellH) + 1;
 
-      // Subtle vertical terminal streams
       streams = Array.from({ length: cols }, (_, c) => ({
         active: (c * 17) % 5 === 0 || Math.random() > 0.72,
         y: Math.random() * rows,
         speed: 0.045 + Math.random() * 0.085,
         length: 5 + Math.floor(Math.random() * 11),
-        seed: Math.floor(Math.random() * 1000),
       }));
     };
 
@@ -157,9 +153,7 @@ const BackgroundAnimation = ({ theme }) => {
         maxRadius: Math.min(window.innerWidth, window.innerHeight) * 0.55,
         alpha: 1,
       });
-      if (ripplesRef.current.length > 4) {
-        ripplesRef.current.shift();
-      }
+      if (ripplesRef.current.length > 4) ripplesRef.current.shift();
     };
 
     const handleLeave = () => {
@@ -184,17 +178,13 @@ const BackgroundAnimation = ({ theme }) => {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // Advance click ripples
       for (let r = ripplesRef.current.length - 1; r >= 0; r--) {
         const rp = ripplesRef.current[r];
         rp.radius += 7.5;
         rp.alpha = Math.max(0, 1 - rp.radius / rp.maxRadius);
-        if (rp.alpha <= 0.01) {
-          ripplesRef.current.splice(r, 1);
-        }
+        if (rp.alpha <= 0.01) ripplesRef.current.splice(r, 1);
       }
 
-      // Advance vertical streams
       for (let c = 0; c < cols; c++) {
         const st = streams[c];
         if (!st || !st.active) continue;
@@ -207,19 +197,17 @@ const BackgroundAnimation = ({ theme }) => {
 
       const mx = mouseRef.current.x;
       const my = mouseRef.current.y;
-      const mouseRadius = w < 640 ? 120 : 195;
+      const mouseRadius = w < 640 ? 110 : 195;
 
       for (let r = 0; r < rows; r++) {
         const py = r * cellH + cellH * 0.5;
         for (let c = 0; c < cols; c++) {
           const px = c * cellW + cellW * 0.5;
 
-          // Base interference wave field
           const wave1 = Math.sin(c * 0.14 + tick * 1.1) * Math.cos(r * 0.13 - tick * 0.7);
           const wave2 = Math.sin((c + r) * 0.09 - tick * 0.9);
-          const fieldVal = (wave1 + wave2) * 0.25 + 0.5; // 0..1
+          const fieldVal = (wave1 + wave2) * 0.25 + 0.5;
 
-          // Check stream intensity
           let streamBoost = 0;
           let isStreamHead = false;
           const st = streams[c];
@@ -231,7 +219,6 @@ const BackgroundAnimation = ({ theme }) => {
             }
           }
 
-          // Check mouse proximity
           const dx = px - mx;
           const dy = py - my;
           const distSq = dx * dx + dy * dy;
@@ -241,7 +228,6 @@ const BackgroundAnimation = ({ theme }) => {
             mouseBoost = Math.pow(1 - dist / mouseRadius, 1.4);
           }
 
-          // Check click ripple rings
           let rippleBoost = 0;
           for (let i = 0; i < ripplesRef.current.length; i++) {
             const rp = ripplesRef.current[i];
@@ -254,14 +240,14 @@ const BackgroundAnimation = ({ theme }) => {
             }
           }
 
-          const totalEnergy = Math.min(1, fieldVal * 0.26 + streamBoost * 0.52 + mouseBoost * 0.85 + rippleBoost * 0.75);
-
-          // Skip very low energy cells to keep the canvas crisp and airy
+          const totalEnergy = Math.min(1, fieldVal * 0.25 + streamBoost * 0.52 + mouseBoost * 0.85 + rippleBoost * 0.75);
           if (totalEnergy < 0.19 && (c + r) % 3 !== 0) continue;
 
           let ch = '.';
           if (mouseBoost > 0.28 || rippleBoost > 0.3 || isStreamHead) {
-            const glyphIdx = Math.floor(Math.abs(Math.sin(c * 12.9898 + r * 78.233 + Math.floor(tick * 6)) * 43758.5453)) % activeGlyphs.length;
+            const glyphIdx =
+              Math.floor(Math.abs(Math.sin(c * 12.9898 + r * 78.233 + Math.floor(tick * 6)) * 43758.5453)) %
+              activeGlyphs.length;
             ch = activeGlyphs[glyphIdx];
           } else {
             const idx = Math.min(
@@ -273,26 +259,19 @@ const BackgroundAnimation = ({ theme }) => {
 
           if (isDark) {
             if (isStreamHead || mouseBoost > 0.65 || rippleBoost > 0.55) {
-              const a = Math.min(0.88, 0.45 + totalEnergy * 0.45);
-              ctx.fillStyle = `rgba(167, 255, 206, ${a.toFixed(3)})`;
+              ctx.fillStyle = `rgba(167, 255, 206, ${Math.min(0.88, 0.45 + totalEnergy * 0.45).toFixed(3)})`;
             } else if (mouseBoost > 0.15 || streamBoost > 0.25 || rippleBoost > 0.15) {
-              const a = Math.min(0.62, 0.16 + totalEnergy * 0.46);
-              ctx.fillStyle = `rgba(0, 255, 102, ${a.toFixed(3)})`;
+              ctx.fillStyle = `rgba(0, 255, 102, ${Math.min(0.6, 0.16 + totalEnergy * 0.44).toFixed(3)})`;
             } else {
-              const a = 0.08 + fieldVal * 0.12;
-              ctx.fillStyle = `rgba(16, 185, 129, ${a.toFixed(3)})`;
+              ctx.fillStyle = `rgba(16, 185, 129, ${(0.08 + fieldVal * 0.11).toFixed(3)})`;
             }
           } else {
-            // Light mode: crisp archival forest-green & deep teal technical terminal ink
             if (isStreamHead || mouseBoost > 0.65 || rippleBoost > 0.55) {
-              const a = Math.min(0.75, 0.35 + totalEnergy * 0.4);
-              ctx.fillStyle = `rgba(13, 110, 69, ${a.toFixed(3)})`;
+              ctx.fillStyle = `rgba(13, 110, 69, ${Math.min(0.75, 0.35 + totalEnergy * 0.4).toFixed(3)})`;
             } else if (mouseBoost > 0.15 || streamBoost > 0.25 || rippleBoost > 0.15) {
-              const a = Math.min(0.45, 0.14 + totalEnergy * 0.32);
-              ctx.fillStyle = `rgba(15, 118, 110, ${a.toFixed(3)})`;
+              ctx.fillStyle = `rgba(15, 118, 110, ${Math.min(0.45, 0.14 + totalEnergy * 0.32).toFixed(3)})`;
             } else {
-              const a = 0.08 + fieldVal * 0.1;
-              ctx.fillStyle = `rgba(21, 128, 61, ${a.toFixed(3)})`;
+              ctx.fillStyle = `rgba(21, 128, 61, ${(0.08 + fieldVal * 0.1).toFixed(3)})`;
             }
           }
 
@@ -314,7 +293,6 @@ const BackgroundAnimation = ({ theme }) => {
     };
   }, [theme]);
 
-  // 2B. Subtle Three.js 3D Wireframe Polyhedron Depth Layer
   useEffect(() => {
     if (typeof window === 'undefined' || !threeMountRef.current) return;
     const container = threeMountRef.current;
@@ -361,7 +339,6 @@ const BackgroundAnimation = ({ theme }) => {
 
       wireframe.rotation.y = -t * 0.045 + mx * 0.25;
       wireframe.rotation.x = t * 0.028 + my * 0.25;
-
       innerWire.rotation.y = t * 0.07 - mx * 0.2;
       innerWire.rotation.z = t * 0.04;
 
@@ -401,65 +378,16 @@ const BackgroundAnimation = ({ theme }) => {
 };
 
 // =========================================================
-// 3. PIXEL ANIMAL CURSOR (HOVER REACTIONS + SPECIES LOCKING)
+// 3. PIXEL ANIMAL CURSOR (DESKTOP ONLY)
 // =========================================================
 const MASCOT_SPECIES = {
-  home: {
-    key: 'home',
-    species: 'Pixel Cat',
-    darkColor: '#00ff66',
-    lightColor: '#0d6e45',
-    accent: '#fbbf24',
-    ears: 'cat',
-  },
-  about: {
-    key: 'about',
-    species: 'Night Owl',
-    darkColor: '#22d3ee',
-    lightColor: '#0e7490',
-    accent: '#f59e0b',
-    ears: 'owl',
-  },
-  archive: {
-    key: 'archive',
-    species: 'Cyber Fox',
-    darkColor: '#34d399',
-    lightColor: '#15803d',
-    accent: '#f43f5e',
-    ears: 'fox',
-  },
-  gallery: {
-    key: 'gallery',
-    species: 'Pixel Bunny',
-    darkColor: '#a3e635',
-    lightColor: '#3f6212',
-    accent: '#22d3ee',
-    ears: 'bunny',
-  },
-  events: {
-    key: 'events',
-    species: 'Tree Frog',
-    darkColor: '#10b981',
-    lightColor: '#047857',
-    accent: '#fbbf24',
-    ears: 'frog',
-  },
-  submit: {
-    key: 'submit',
-    species: 'Carrier Pigeon',
-    darkColor: '#fbbf24',
-    lightColor: '#b45309',
-    accent: '#00ff66',
-    ears: 'bird',
-  },
-  contact: {
-    key: 'contact',
-    species: 'Red Panda',
-    darkColor: '#fb923c',
-    lightColor: '#c2410c',
-    accent: '#00ff66',
-    ears: 'fox',
-  },
+  home: { key: 'home', species: 'Pixel Cat', darkColor: '#00ff66', lightColor: '#0d6e45', accent: '#fbbf24', ears: 'cat' },
+  about: { key: 'about', species: 'Night Owl', darkColor: '#22d3ee', lightColor: '#0e7490', accent: '#f59e0b', ears: 'owl' },
+  archive: { key: 'archive', species: 'Cyber Fox', darkColor: '#34d399', lightColor: '#15803d', accent: '#f43f5e', ears: 'fox' },
+  gallery: { key: 'gallery', species: 'Pixel Bunny', darkColor: '#a3e635', lightColor: '#3f6212', accent: '#22d3ee', ears: 'bunny' },
+  events: { key: 'events', species: 'Tree Frog', darkColor: '#10b981', lightColor: '#047857', accent: '#fbbf24', ears: 'frog' },
+  submit: { key: 'submit', species: 'Carrier Pigeon', darkColor: '#fbbf24', lightColor: '#b45309', accent: '#00ff66', ears: 'bird' },
+  contact: { key: 'contact', species: 'Red Panda', darkColor: '#fb923c', lightColor: '#c2410c', accent: '#00ff66', ears: 'fox' },
 };
 
 const MASCOT_KEYS = Object.keys(MASCOT_SPECIES);
@@ -487,18 +415,14 @@ const PixelCompanion = ({ activeTab, lockedSpeciesKey, theme, onPetSound, petSig
 
     const handleMouseMove = (e) => {
       const dx = e.clientX - prevXRef.current;
-      if (Math.abs(dx) > 1.5) {
-        setFacingLeft(dx < 0);
-      }
+      if (Math.abs(dx) > 1.5) setFacingLeft(dx < 0);
       prevXRef.current = e.clientX;
 
       setPos({ x: e.clientX, y: e.clientY });
       setIsMoving(true);
 
       moveCount++;
-      if (moveCount % 5 === 0) {
-        setStepFrame((s) => (s + 1) % 2);
-      }
+      if (moveCount % 5 === 0) setStepFrame((s) => (s + 1) % 2);
 
       const target = e.target;
       if (target && typeof target.closest === 'function') {
@@ -514,9 +438,7 @@ const PixelCompanion = ({ activeTab, lockedSpeciesKey, theme, onPetSound, petSig
       }
 
       if (moveTimeoutRef.current) clearTimeout(moveTimeoutRef.current);
-      moveTimeoutRef.current = setTimeout(() => {
-        setIsMoving(false);
-      }, 90);
+      moveTimeoutRef.current = setTimeout(() => setIsMoving(false), 90);
     };
 
     const handleMouseDown = () => setIsClicking(true);
@@ -552,22 +474,8 @@ const PixelCompanion = ({ activeTab, lockedSpeciesKey, theme, onPetSound, petSig
   }, [onPetSound]);
 
   useEffect(() => {
-    if (petSignal > 0) {
-      triggerPetEffect();
-    }
+    if (petSignal > 0) triggerPetEffect();
   }, [petSignal, triggerPetEffect]);
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      const tag = document.activeElement?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      if (e.code === 'Space' && !e.repeat) {
-        triggerPetEffect();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [triggerPetEffect]);
 
   const isInteractive = hoverContext === 'interactive';
   const isCardHover = hoverContext === 'card';
@@ -575,9 +483,7 @@ const PixelCompanion = ({ activeTab, lockedSpeciesKey, theme, onPetSound, petSig
 
   return (
     <div
-      style={{
-        transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`,
-      }}
+      style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
       className="fixed top-0 left-0 z-[9999] pointer-events-none select-none hidden sm:block"
     >
       <div className="relative">
@@ -588,42 +494,25 @@ const PixelCompanion = ({ activeTab, lockedSpeciesKey, theme, onPetSound, petSig
             boxShadow: isDark
               ? `0 0 ${isInteractive ? '14px' : '8px'} ${isInteractive ? species.accent : primaryColor}`
               : '0 0 6px rgba(13,110,69,0.55)',
-            transform: isClicking
-              ? 'scale(1.8)'
-              : isInteractive
-              ? 'scale(1.35)'
-              : isCardHover
-              ? 'scale(1.2)'
-              : 'scale(1)',
+            transform: isClicking ? 'scale(1.8)' : isInteractive ? 'scale(1.35)' : isCardHover ? 'scale(1.2)' : 'scale(1)',
           }}
         />
-
         {isInteractive && (
           <div
             className="absolute -top-3.5 -left-3.5 w-7 h-7 rounded-full border border-dashed animate-spin"
-            style={{
-              borderColor: primaryColor,
-              animationDuration: '3s',
-            }}
+            style={{ borderColor: primaryColor, animationDuration: '3s' }}
           />
         )}
-
         {isCardHover && !isInteractive && (
           <div
             className="absolute -top-3 -left-3 w-6 h-6 rounded-sm border animate-pulse"
-            style={{
-              borderColor: primaryColor,
-              opacity: 0.75,
-            }}
+            style={{ borderColor: primaryColor, opacity: 0.75 }}
           />
         )}
       </div>
 
       {hearts.map((h) => (
-        <div
-          key={h}
-          className="absolute -top-6 left-3 text-xs text-[#f43f5e] font-bold animate-ping"
-        >
+        <div key={h} className="absolute -top-6 left-3 text-xs text-[#f43f5e] font-bold animate-ping">
           +1
         </div>
       ))}
@@ -649,9 +538,7 @@ const PixelCompanion = ({ activeTab, lockedSpeciesKey, theme, onPetSound, petSig
                 : ''
             }`,
             transition: 'transform 0.11s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease',
-            filter: isDark
-              ? `drop-shadow(0 0 6px ${primaryColor}88)`
-              : 'drop-shadow(0 2px 3px rgba(15, 23, 42, 0.22))',
+            filter: isDark ? `drop-shadow(0 0 6px ${primaryColor}88)` : 'drop-shadow(0 2px 3px rgba(15, 23, 42, 0.22))',
           }}
         >
           {species.ears === 'cat' && (
@@ -731,28 +618,9 @@ const PixelCompanion = ({ activeTab, lockedSpeciesKey, theme, onPetSound, petSig
           <rect x="7" y="8" width="2" height="1" fill={isDark ? '#ffffff' : '#0f1f16'} />
           <rect x="6" y="9" width="4" height="1" fill={primaryColor} />
 
-          <rect
-            x={(isMoving || isInteractive) && stepFrame === 0 ? '3' : '4'}
-            y="13"
-            width="2"
-            height="2"
-            fill={primaryColor}
-          />
-          <rect
-            x={(isMoving || isInteractive) && stepFrame === 1 ? '11' : '10'}
-            y="13"
-            width="2"
-            height="2"
-            fill={primaryColor}
-          />
-
-          <rect
-            x="1"
-            y={isInteractive ? '7' : stepFrame === 0 ? '9' : '8'}
-            width="1"
-            height="2"
-            fill={species.accent}
-          />
+          <rect x={(isMoving || isInteractive) && stepFrame === 0 ? '3' : '4'} y="13" width="2" height="2" fill={primaryColor} />
+          <rect x={(isMoving || isInteractive) && stepFrame === 1 ? '11' : '10'} y="13" width="2" height="2" fill={primaryColor} />
+          <rect x="1" y={isInteractive ? '7' : stepFrame === 0 ? '9' : '8'} width="1" height="2" fill={species.accent} />
         </svg>
       </div>
     </div>
@@ -987,6 +855,7 @@ const TEAM_MEMBERS = [
     email: 'samriddha22@iiserb.ac.in',
     avatar: '/sam.png',
     photos: ['/sam1.jpeg', '/sam2.jpeg', '/sam3.jpeg'],
+    talkId: 'talk-9',
     isCoordinator: true,
   },
   {
@@ -997,6 +866,7 @@ const TEAM_MEMBERS = [
     email: 'adeety22@iiserb.ac.in',
     avatar: '/ab.png',
     photos: ['/adixit.png'],
+    talkId: 'talk-1',
     isCoordinator: true,
   },
   {
@@ -1006,6 +876,7 @@ const TEAM_MEMBERS = [
     bio: 'Works on nonlinear dynamics, chaos, and strange attractors.',
     avatar: '/raman.png',
     photos: ['/ram1.jpeg', '/ram2.jpeg', '/ram3.jpeg'],
+    talkId: 'talk-2',
   },
   {
     name: 'Aryan Gupta',
@@ -1014,6 +885,7 @@ const TEAM_MEMBERS = [
     bio: 'Works on stochastic simulations and chemical kinetics.',
     avatar: '/aryan.png',
     photos: ['/aryan1.jpeg', '/aryan2.jpeg', '/aryan3.jpeg'],
+    talkId: 'talk-3',
   },
   {
     name: 'Harsh Tandon',
@@ -1022,6 +894,7 @@ const TEAM_MEMBERS = [
     bio: 'Interested in real analysis, function spaces, and topology.',
     avatar: '/harsh.png',
     photos: ['/hrh1.jpeg', '/hrh2.jpeg', '/hrh3.jpeg'],
+    talkId: 'talk-4',
   },
   {
     name: 'Manas Nandan',
@@ -1030,6 +903,7 @@ const TEAM_MEMBERS = [
     bio: 'Studies auction design, incentives, and game theory.',
     avatar: '/manaso.png',
     photos: ['/mn1.jpeg', '/mn2.jpeg', '/mn3.jpeg'],
+    talkId: 'talk-5',
   },
   {
     name: 'Dev Krishna',
@@ -1038,6 +912,7 @@ const TEAM_MEMBERS = [
     bio: 'Interested in hyperbolic geometry and geometric group theory.',
     avatar: '/devp.png',
     photos: ['/dev.png'],
+    talkId: 'talk-6',
   },
   {
     name: 'Deo Ishaan Prashant',
@@ -1046,6 +921,7 @@ const TEAM_MEMBERS = [
     bio: 'Interested in graph theory, random walks, and statistical physics.',
     avatar: '/deo.png',
     photos: ['/ish1.jpeg', '/ish2.jpeg', '/ish3.jpeg'],
+    talkId: 'talk-8',
   },
   {
     name: 'Raghav Kumawat',
@@ -1054,6 +930,7 @@ const TEAM_MEMBERS = [
     bio: 'Studies general relativity and spacetime topology.',
     avatar: '/raghav.png',
     photos: ['/r1.jpeg', '/r2.jpeg', '/r3.jpeg'],
+    talkId: 'talk-10',
   },
   {
     name: 'Raj Soni',
@@ -1062,6 +939,7 @@ const TEAM_MEMBERS = [
     bio: 'Works on numerical analysis, splines, and scientific computing.',
     avatar: '/raj.jpeg',
     photos: ['/rj1.jpeg', '/rj2.jpeg'],
+    talkId: 'talk-7',
   },
   {
     name: 'Vedanshi Vaghela',
@@ -1070,6 +948,7 @@ const TEAM_MEMBERS = [
     bio: 'Explores machine learning applications in mathematics.',
     avatar: '/vvml.png',
     photos: ['/vv1.jpeg', '/vv2.jpeg', '/vv3.jpeg'],
+    talkId: 'talk-11',
   },
   {
     name: 'Aneesh Diwanji',
@@ -1078,6 +957,7 @@ const TEAM_MEMBERS = [
     bio: 'Studies opinion dynamics and complex networks.',
     avatar: '/aneesh.png',
     photos: ['/diwan.png'],
+    talkId: 'talk-13',
   },
 ];
 
@@ -1118,24 +998,49 @@ const GALLERY_ITEMS = [
 ];
 
 // =========================================================
-// 7. MAIN APPLICATION COMPONENT
+// 7. REUSABLE TERMINAL WINDOW CHROME
+// =========================================================
+const TerminalWindow = ({ title, rightLabel, isDark, cardSurface, mutedText, accentText, children, className = '' }) => (
+  <div
+    data-pet-card="true"
+    className={cx(
+      'rounded-lg border overflow-hidden transition-all duration-300',
+      cardSurface,
+      isDark ? 'hover:border-[#00ff66]/65' : 'hover:border-[#0d6e45]/65',
+      className
+    )}
+  >
+    <div
+      className={cx(
+        'px-4 py-2.5 flex items-center justify-between border-b select-none text-[11px]',
+        isDark ? 'bg-[#0a1710] border-[#193827]' : 'bg-[#e6efe8] border-[#bdd1c3]'
+      )}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <span className={cx('font-bold flex-shrink-0', accentText)}>[●]</span>
+        <span className={cx('truncate', mutedText)}>{title}</span>
+      </div>
+      {rightLabel && <span className={cx('flex-shrink-0 ml-2 hidden sm:inline', mutedText)}>{rightLabel}</span>}
+    </div>
+    {children}
+  </div>
+);
+
+// =========================================================
+// 8. MAIN APPLICATION COMPONENT
 // =========================================================
 export default function App() {
   const OPENBOARD_EMAIL = 'openboardinitiative@gmail.com';
 
   const [theme, setTheme] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('openboard_theme') || 'dark';
-    }
+    if (typeof window !== 'undefined') return localStorage.getItem('openboard_theme') || 'dark';
     return 'dark';
   });
 
   const [activeTab, setActiveTab] = useState('home');
 
   const [isMuted, setIsMuted] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('openboard_muted') === 'true';
-    }
+    if (typeof window !== 'undefined') return localStorage.getItem('openboard_muted') === 'true';
     return false;
   });
 
@@ -1145,43 +1050,22 @@ export default function App() {
   const [isHoveringPetBadge, setIsHoveringPetBadge] = useState(false);
 
   const [lockedSpeciesKey, setLockedSpeciesKey] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('openboard_locked_pet') || null;
-    }
+    if (typeof window !== 'undefined') return localStorage.getItem('openboard_locked_pet') || null;
     return null;
   });
 
-  const handleCycleCursorPet = () => {
-    setPetSignal((s) => s + 1);
-    setLockedSpeciesKey((prev) => {
-      let nextKey = null;
-      if (!prev) {
-        nextKey = MASCOT_KEYS[0];
-      } else {
-        const idx = MASCOT_KEYS.indexOf(prev);
-        if (idx === -1 || idx === MASCOT_KEYS.length - 1) {
-          nextKey = null;
-        } else {
-          nextKey = MASCOT_KEYS[idx + 1];
-        }
-      }
-      if (typeof window !== 'undefined') {
-        if (nextKey) {
-          localStorage.setItem('openboard_locked_pet', nextKey);
-        } else {
-          localStorage.removeItem('openboard_locked_pet');
-        }
-      }
-      return nextKey;
-    });
-  };
+  // Home interactive terminal tab
+  const [homeTermTab, setHomeTermTab] = useState('session.py');
 
-  // Search & Filter state for Archive
+  // About interactive module tab
+  const [aboutModule, setAboutModule] = useState('what_we_do');
+
+  // Archive search, filter, sort
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortOrder, setSortOrder] = useState('newest'); // 'newest' | 'oldest'
   const [showOnlyBookmarked, setShowOnlyBookmarked] = useState(false);
 
-  // Bookmarks state
   const [bookmarkedIds, setBookmarkedIds] = useState(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -1194,11 +1078,51 @@ export default function App() {
     return ['talk-9', 'talk-1'];
   });
 
+  // Gallery rotating blur carousel state
+  const [galleryCategory, setGalleryCategory] = useState('All');
+  const [carouselIndex, setCarouselIndex] = useState(0);
+  const [isAutoRotating, setIsAutoRotating] = useState(true);
+  const touchStartXRef = useRef(null);
+
+  // Events interactive RSVP state
+  const [rsvpIds, setRsvpIds] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('openboard_rsvps');
+        return saved ? JSON.parse(saved) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    return [];
+  });
+
+  // Live IST clock for Events terminal
+  const [istClock, setIstClock] = useState('');
+  useEffect(() => {
+    const updateClock = () => {
+      try {
+        setIstClock(
+          new Date().toLocaleTimeString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          }) + ' IST'
+        );
+      } catch (e) {}
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   // Modals state
   const [activeModalTalk, setActiveModalTalk] = useState(null);
   const [activeLightboxImg, setActiveLightboxImg] = useState(null);
 
-  // Talk proposal submission form state
+  // Talk proposal form state
   const [formState, setFormState] = useState({
     name: '',
     email: '',
@@ -1212,15 +1136,10 @@ export default function App() {
   });
   const [formStatus, setFormStatus] = useState('idle');
   const [lastSerialNumber, setLastSerialNumber] = useState('');
-  const [proposalDraft, setProposalDraft] = useState({
-    subject: '',
-    body: '',
-    mailtoUrl: '',
-    gmailUrl: '',
-  });
+  const [proposalDraft, setProposalDraft] = useState({ subject: '', body: '', mailtoUrl: '', gmailUrl: '' });
   const [copiedProposal, setCopiedProposal] = useState(false);
 
-  // Suggestions & feedback form state
+  // Suggestions form state
   const [suggestionState, setSuggestionState] = useState({
     name: '',
     email: '',
@@ -1231,12 +1150,7 @@ export default function App() {
   });
   const [suggestionStatus, setSuggestionStatus] = useState('idle');
   const [lastSuggestionSerial, setLastSuggestionSerial] = useState('');
-  const [suggestionDraft, setSuggestionDraft] = useState({
-    subject: '',
-    body: '',
-    mailtoUrl: '',
-    gmailUrl: '',
-  });
+  const [suggestionDraft, setSuggestionDraft] = useState({ subject: '', body: '', mailtoUrl: '', gmailUrl: '' });
   const [copiedSuggestion, setCopiedSuggestion] = useState(false);
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -1251,13 +1165,29 @@ export default function App() {
     }
   }, [theme]);
 
+  const handleCycleCursorPet = () => {
+    setPetSignal((s) => s + 1);
+    setLockedSpeciesKey((prev) => {
+      let nextKey = null;
+      if (!prev) {
+        nextKey = MASCOT_KEYS[0];
+      } else {
+        const idx = MASCOT_KEYS.indexOf(prev);
+        nextKey = idx === -1 || idx === MASCOT_KEYS.length - 1 ? null : MASCOT_KEYS[idx + 1];
+      }
+      if (typeof window !== 'undefined') {
+        if (nextKey) localStorage.setItem('openboard_locked_pet', nextKey);
+        else localStorage.removeItem('openboard_locked_pet');
+      }
+      return nextKey;
+    });
+  };
+
   const toggleMute = () => {
     const next = !isMuted;
     setIsMuted(next);
     localStorage.setItem('openboard_muted', String(next));
-    if (!next) {
-      setTimeout(() => playClick(), 20);
-    }
+    if (!next) setTimeout(() => playClick(), 20);
   };
 
   const toggleTheme = () => {
@@ -1276,30 +1206,85 @@ export default function App() {
     if (e) e.stopPropagation();
     playBookmark();
     setBookmarkedIds((prev) => {
-      const exists = prev.includes(talkId);
-      const updated = exists ? prev.filter((id) => id !== talkId) : [...prev, talkId];
+      const updated = prev.includes(talkId) ? prev.filter((id) => id !== talkId) : [...prev, talkId];
       localStorage.setItem('openboard_bookmarks', JSON.stringify(updated));
       return updated;
     });
   };
 
+  const handleToggleRsvp = (evtId) => {
+    playSuccess();
+    setRsvpIds((prev) => {
+      const updated = prev.includes(evtId) ? prev.filter((id) => id !== evtId) : [...prev, evtId];
+      localStorage.setItem('openboard_rsvps', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  // Filtered & sorted talks
   const categoriesList = ['All', 'Physics', 'Mathematics', 'Computer Science', 'Chemistry', 'Biology', 'Interdisciplinary'];
 
   const filteredTalks = useMemo(() => {
-    return TALKS_DATA.filter((talk) => {
+    const list = TALKS_DATA.filter((talk) => {
       const q = searchQuery.toLowerCase();
       const matchesSearch =
         talk.title.toLowerCase().includes(q) ||
         talk.speaker.toLowerCase().includes(q) ||
         talk.abstract.toLowerCase().includes(q) ||
         talk.tags.some((tag) => tag.toLowerCase().includes(q));
-
       const matchesCat = selectedCategory === 'All' || talk.category === selectedCategory;
       const matchesBookmark = !showOnlyBookmarked || bookmarkedIds.includes(talk.id);
-
       return matchesSearch && matchesCat && matchesBookmark;
     });
-  }, [searchQuery, selectedCategory, showOnlyBookmarked, bookmarkedIds]);
+    return sortOrder === 'newest' ? [...list].reverse() : list;
+  }, [searchQuery, selectedCategory, showOnlyBookmarked, bookmarkedIds, sortOrder]);
+
+  // Filtered gallery items for rotating carousel
+  const galleryCategories = ['All', 'Talks', 'Whiteboard', 'Audience'];
+  const filteredGallery = useMemo(() => {
+    if (galleryCategory === 'All') return GALLERY_ITEMS;
+    return GALLERY_ITEMS.filter((item) => item.category === galleryCategory);
+  }, [galleryCategory]);
+
+  // Reset carousel index when filter changes
+  useEffect(() => {
+    setCarouselIndex(0);
+  }, [galleryCategory]);
+
+  // Auto-rotate gallery carousel
+  useEffect(() => {
+    if (activeTab !== 'gallery' || !isAutoRotating || activeLightboxImg || filteredGallery.length <= 1) return;
+    const interval = setInterval(() => {
+      setCarouselIndex((prev) => (prev + 1) % filteredGallery.length);
+    }, 4200);
+    return () => clearInterval(interval);
+  }, [activeTab, isAutoRotating, activeLightboxImg, filteredGallery.length]);
+
+  const stepCarousel = useCallback(
+    (delta) => {
+      playClick();
+      setCarouselIndex((prev) => (prev + delta + filteredGallery.length) % filteredGallery.length);
+    },
+    [filteredGallery.length, playClick]
+  );
+
+  // Keyboard shortcuts for Gallery Carousel & Modals
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = document.activeElement?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (e.key === 'Escape') {
+        setActiveModalTalk(null);
+        setActiveLightboxImg(null);
+      } else if (activeTab === 'gallery' && !activeLightboxImg && !activeModalTalk) {
+        if (e.key === 'ArrowRight') stepCarousel(1);
+        if (e.key === 'ArrowLeft') stepCarousel(-1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTab, activeLightboxImg, activeModalTalk, stepCarousel]);
 
   const generateSerialNumber = (prefix = 'OB') => {
     let seq = 101;
@@ -1326,18 +1311,12 @@ export default function App() {
 
   const handleSubmitProposal = (e) => {
     e.preventDefault();
-    if (
-      !formState.name.trim() ||
-      !formState.email.trim() ||
-      !formState.title.trim() ||
-      !formState.abstract.trim()
-    ) {
-      alert('Please fill out all required fields (Speaker Name, Email, Talk Title, and Abstract) before drafting your submission.');
+    if (!formState.name.trim() || !formState.email.trim() || !formState.title.trim() || !formState.abstract.trim()) {
+      alert('Please fill out all required fields (Speaker Name, Email, Talk Title, and Abstract).');
       return;
     }
 
     playSuccess();
-
     const serialNumber = generateSerialNumber('OB');
     setLastSerialNumber(serialNumber);
     const submittedAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
@@ -1377,32 +1356,19 @@ export default function App() {
     ].join('\n');
 
     const { mailtoUrl, gmailUrl } = createEmailLinks(OPENBOARD_EMAIL, subject, body);
-
-    setProposalDraft({
-      subject,
-      body,
-      mailtoUrl,
-      gmailUrl,
-    });
+    setProposalDraft({ subject, body, mailtoUrl, gmailUrl });
     setFormStatus('drafted');
-
     window.location.href = mailtoUrl;
   };
 
   const handleSubmitSuggestion = (e) => {
     e.preventDefault();
-    if (
-      !suggestionState.name.trim() ||
-      !suggestionState.email.trim() ||
-      !suggestionState.topic.trim() ||
-      !suggestionState.details.trim()
-    ) {
-      alert('Please fill out all required fields (Your Name, Email, Subject/Topic, and Suggestion Details) before drafting your email.');
+    if (!suggestionState.name.trim() || !suggestionState.email.trim() || !suggestionState.topic.trim() || !suggestionState.details.trim()) {
+      alert('Please fill out all required fields (Your Name, Email, Subject/Topic, and Details).');
       return;
     }
 
     playSuccess();
-
     const suggestionSerial = generateSerialNumber('OB-SUG');
     setLastSuggestionSerial(suggestionSerial);
     const submittedAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
@@ -1439,15 +1405,8 @@ export default function App() {
     ].join('\n');
 
     const { mailtoUrl, gmailUrl } = createEmailLinks(OPENBOARD_EMAIL, subject, body);
-
-    setSuggestionDraft({
-      subject,
-      body,
-      mailtoUrl,
-      gmailUrl,
-    });
+    setSuggestionDraft({ subject, body, mailtoUrl, gmailUrl });
     setSuggestionStatus('drafted');
-
     window.location.href = mailtoUrl;
   };
 
@@ -1460,23 +1419,28 @@ export default function App() {
     }
   };
 
+  // Navigate prev/next inside Talk Modal
+  const stepModalTalk = (delta) => {
+    if (!activeModalTalk) return;
+    playClick();
+    const idx = TALKS_DATA.findIndex((t) => t.id === activeModalTalk.id);
+    if (idx === -1) return;
+    const nextIdx = (idx + delta + TALKS_DATA.length) % TALKS_DATA.length;
+    setActiveModalTalk(TALKS_DATA[nextIdx]);
+  };
+
   const isDark = theme === 'dark';
 
-  // =========================================================
-  // PALETTE TOKENS
-  // Dark Mode: Deep CRT obsidian (#040806) + phosphor green (#00ff66)
-  // Light Mode: Archival sage-ivory (#f2f5f0) + deep oscilloscope forest (#0d6e45)
-  // =========================================================
+  // Palette Tokens
   const accentText = isDark ? 'text-[#00ff66]' : 'text-[#0d6e45]';
   const keywordText = isDark ? 'text-[#fbbf24]' : 'text-[#b45309]';
-  const alertText = isDark ? 'text-[#fb7185]' : 'text-[#be123c]';
   const cyanText = isDark ? 'text-[#22d3ee]' : 'text-[#0e7490]';
   const mutedText = isDark ? 'text-[#7b9a87]' : 'text-[#4c6355]';
   const bodyText = isDark ? 'text-[#c9e3d3]' : 'text-[#24382c]';
 
   const cardSurface = isDark
-    ? 'terminal-panel bg-[#07100b]/86 border-[#193827] shadow-[0_10px_32px_rgba(0,0,0,0.65)] backdrop-blur-md'
-    : 'terminal-panel bg-[#fafcf8]/90 border-[#bdd1c3] shadow-[0_8px_24px_rgba(13,43,27,0.06)] backdrop-blur-md';
+    ? 'terminal-panel bg-[#07100b]/88 border-[#193827] shadow-[0_10px_32px_rgba(0,0,0,0.65)] backdrop-blur-md'
+    : 'terminal-panel bg-[#fafcf8]/92 border-[#bdd1c3] shadow-[0_8px_24px_rgba(13,43,27,0.06)] backdrop-blur-md';
 
   const inputSurface = isDark
     ? 'bg-[#040906]/95 border-[#1e402d] text-[#e6f7ec] placeholder-[#4f725d] focus:border-[#00ff66] focus:shadow-[0_0_0_2px_rgba(0,255,102,0.16)]'
@@ -1491,11 +1455,19 @@ export default function App() {
     : 'shimmer-sweep bg-[#b45309]/10 border border-[#b45309] text-[#b45309] hover:bg-[#b45309] hover:text-[#fafcf8] shadow-sm active:scale-[0.98]';
 
   const neutralBtn = isDark
-    ? 'shimmer-sweep bg-[#0e1d15]/80 border border-[#244c36] text-[#a7c9b5] hover:border-[#00ff66] hover:text-[#00ff66] active:scale-[0.98]'
-    : 'shimmer-sweep bg-[#e6eee7]/80 border border-[#aec4b5] text-[#284233] hover:border-[#0d6e45] hover:text-[#0d6e45] active:scale-[0.98]';
+    ? 'shimmer-sweep bg-[#0e1d15]/85 border border-[#244c36] text-[#a7c9b5] hover:border-[#00ff66] hover:text-[#00ff66] active:scale-[0.98]'
+    : 'shimmer-sweep bg-[#e6eee7]/85 border border-[#aec4b5] text-[#284233] hover:border-[#0d6e45] hover:text-[#0d6e45] active:scale-[0.98]';
 
   const effectiveSpeciesKey = lockedSpeciesKey || activeTab;
   const currentSpeciesName = (MASCOT_SPECIES[effectiveSpeciesKey] || MASCOT_SPECIES.home).species;
+
+  // Carousel circular offset helper
+  const getCarouselOffset = (index, active, total) => {
+    let diff = index - active;
+    if (diff > total / 2) diff -= total;
+    if (diff < -total / 2) diff += total;
+    return diff;
+  };
 
   return (
     <div
@@ -1514,7 +1486,7 @@ export default function App() {
         )}
       />
 
-      {/* Global Styles: Uniform Python Monospace Font, ASCII Corner Brackets, Scanlines, Shimmer */}
+      {/* Uniform Python Font, Smooth View Transitions, Scanlines, Shimmer */}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
 
@@ -1527,6 +1499,14 @@ export default function App() {
           html, body, a, button, input, select, textarea, label, [role="button"] {
             cursor: none !important;
           }
+        }
+
+        @keyframes pageFadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .view-enter {
+          animation: pageFadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         @keyframes blinkCursor {
@@ -1564,18 +1544,21 @@ export default function App() {
           left: -130%;
           width: 60%;
           height: 200%;
-          background: linear-gradient(
-            90deg,
-            transparent,
-            rgba(255, 255, 255, 0.16),
-            transparent
-          );
+          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
           transform: skewX(-24deg);
           transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
           pointer-events: none;
         }
         .shimmer-sweep:hover::after {
           left: 165%;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .no-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
         }
       `}</style>
 
@@ -1599,7 +1582,7 @@ export default function App() {
       {/* Responsive ASCII Field + 3D Wireframe Background */}
       <BackgroundAnimation theme={theme} />
 
-      {/* Pixel Animal Cursor Companion */}
+      {/* Pixel Animal Cursor Companion (Desktop) */}
       <PixelCompanion
         activeTab={activeTab}
         lockedSpeciesKey={lockedSpeciesKey}
@@ -1611,20 +1594,17 @@ export default function App() {
       {/* ========================================================= */}
       {/* FLOATING TERMINAL NAVIGATION BAR                          */}
       {/* ========================================================= */}
-      <header className="sticky top-0 z-40 px-3 sm:px-6 py-3 transition-all">
+      <header className="sticky top-0 z-40 px-3 sm:px-6 py-2.5 sm:py-3 transition-all">
         <div
           className={cx(
-            'max-w-7xl mx-auto rounded-lg px-4 sm:px-5 py-2.5 flex items-center justify-between border backdrop-blur-xl transition-all duration-300',
+            'max-w-7xl mx-auto rounded-lg px-3 sm:px-5 py-2 flex items-center justify-between border backdrop-blur-xl transition-all duration-300',
             isDark
-              ? 'bg-[#060d09]/90 border-[#1a3a28] shadow-[0_8px_28px_rgba(0,0,0,0.7)]'
-              : 'bg-[#fafcf8]/92 border-[#b8ccb9] shadow-[0_4px_18px_rgba(13,43,27,0.06)]'
+              ? 'bg-[#060d09]/92 border-[#1a3a28] shadow-[0_8px_28px_rgba(0,0,0,0.7)]'
+              : 'bg-[#fafcf8]/94 border-[#b8ccb9] shadow-[0_4px_18px_rgba(13,43,27,0.06)]'
           )}
         >
           {/* Brand Logo */}
-          <div
-            onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2.5 cursor-pointer group"
-          >
+          <div onClick={() => handleNavClick('home')} className="flex items-center gap-2 cursor-pointer group">
             <div
               className={cx(
                 'w-8 h-8 rounded border flex items-center justify-center transition-all text-xs font-bold',
@@ -1680,7 +1660,7 @@ export default function App() {
           </nav>
 
           {/* Right Utility Controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleCycleCursorPet}
@@ -1703,23 +1683,17 @@ export default function App() {
             <button
               onClick={toggleMute}
               title={isMuted ? 'Unmute sound effects' : 'Mute sound effects'}
-              className={cx(
-                'px-2.5 py-1.5 rounded text-[11px] transition-all flex items-center gap-1 font-bold',
-                neutralBtn
-              )}
+              className={cx('px-2 sm:px-2.5 py-1.5 rounded text-[10px] sm:text-[11px] transition-all font-bold', neutralBtn)}
             >
-              <span>{isMuted ? 'SFX:OFF' : 'SFX:ON'}</span>
+              {isMuted ? 'SFX:OFF' : 'SFX:ON'}
             </button>
 
             <button
               onClick={toggleTheme}
               title="Switch theme"
-              className={cx(
-                'px-2.5 py-1.5 rounded text-[11px] font-bold transition-all flex items-center gap-1',
-                secondaryBtn
-              )}
+              className={cx('px-2 sm:px-2.5 py-1.5 rounded text-[10px] sm:text-[11px] font-bold transition-all', secondaryBtn)}
             >
-              <span>{isDark ? 'MODE:LIGHT' : 'MODE:DARK'}</span>
+              {isDark ? 'LIGHT' : 'DARK'}
             </button>
 
             <button
@@ -1739,24 +1713,24 @@ export default function App() {
         {isMobileMenuOpen && (
           <div
             className={cx(
-              'lg:hidden mt-2 p-3 rounded-lg border backdrop-blur-2xl shadow-2xl flex flex-col gap-1.5 text-xs',
+              'lg:hidden mt-2 p-3 rounded-lg border backdrop-blur-2xl shadow-2xl grid grid-cols-2 gap-1.5 text-xs',
               isDark ? 'bg-[#07100b]/96 border-[#193827]' : 'bg-[#fafcf8]/96 border-[#bdd1c3]'
             )}
           >
             {[
-              { id: 'home', label: '00 // HOME' },
-              { id: 'about', label: '01 // ABOUT' },
-              { id: 'archive', label: '02 // ARCHIVE' },
-              { id: 'gallery', label: '03 // GALLERY' },
-              { id: 'events', label: '04 // EVENTS' },
-              { id: 'submit', label: '05 // PROPOSE TALK' },
-              { id: 'contact', label: '06 // CONTACT & SUGGESTIONS' },
+              { id: 'home', label: '00 HOME' },
+              { id: 'about', label: '01 ABOUT' },
+              { id: 'archive', label: '02 ARCHIVE' },
+              { id: 'gallery', label: '03 GALLERY' },
+              { id: 'events', label: '04 EVENTS' },
+              { id: 'submit', label: '05 PROPOSE' },
+              { id: 'contact', label: '06 CONTACT' },
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => handleNavClick(tab.id)}
                 className={cx(
-                  'px-3 py-2 rounded text-left tracking-wider transition-all',
+                  'px-3 py-2.5 rounded text-left tracking-wider transition-all',
                   activeTab === tab.id ? primaryBtn + ' font-bold' : neutralBtn
                 )}
               >
@@ -1770,113 +1744,151 @@ export default function App() {
       {/* ========================================================= */}
       {/* MAIN CONTENT CONTAINER                                    */}
       {/* ========================================================= */}
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+      <main key={activeTab} className="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-6 py-5 sm:py-9 view-enter">
         {/* ----------------------------------------------------- */}
         {/* VIEW 0: HOME                                          */}
         {/* ----------------------------------------------------- */}
         {activeTab === 'home' && (
-          <div className="space-y-14 sm:space-y-20">
-            {/* Hero Split: Python Terminal Window + Overview */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              {/* Left Column: Python Terminal Code Window */}
+          <div className="space-y-12 sm:space-y-18">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
+              {/* Left Column: Interactive Multi-Tab Python Terminal */}
               <div className="lg:col-span-7">
-                <div
-                  data-pet-card="true"
-                  className={cx(
-                    'rounded-lg border overflow-hidden transition-all duration-300',
-                    cardSurface,
-                    isDark ? 'hover:border-[#00ff66]/70' : 'hover:border-[#0d6e45]/70'
-                  )}
+                <TerminalWindow
+                  title={`open_board/${homeTermTab}`}
+                  rightLabel="Python 3.12 | Interactive"
+                  isDark={isDark}
+                  cardSurface={cardSurface}
+                  mutedText={mutedText}
+                  accentText={accentText}
                 >
-                  {/* Terminal Title Bar */}
+                  {/* Terminal File Switcher Bar */}
                   <div
                     className={cx(
-                      'px-4 py-2.5 flex items-center justify-between border-b select-none text-[11px]',
-                      isDark ? 'bg-[#0a1710] border-[#193827]' : 'bg-[#e6efe8] border-[#bdd1c3]'
+                      'px-3 py-2 flex items-center gap-1.5 border-b overflow-x-auto no-scrollbar text-[11px]',
+                      isDark ? 'bg-[#060d09] border-[#193827]' : 'bg-[#edf2ec] border-[#c5d7ca]'
                     )}
                   >
-                    <div className="flex items-center gap-2">
-                      <span className={cx('font-bold', accentText)}>[●]</span>
-                      <span className={mutedText}>open_board/session.py</span>
-                    </div>
-                    <span className={mutedText}>Python 3.12 | UTF-8</span>
+                    {['session.py', 'rules.py', 'stats.py'].map((file) => (
+                      <button
+                        key={file}
+                        onClick={() => {
+                          playClick();
+                          setHomeTermTab(file);
+                        }}
+                        className={cx(
+                          'px-2.5 py-1 rounded transition-all whitespace-nowrap font-bold',
+                          homeTermTab === file ? primaryBtn : neutralBtn
+                        )}
+                      >
+                        {file}
+                      </button>
+                    ))}
                   </div>
 
-                  {/* Python Code Body */}
-                  <div className="p-5 sm:p-6 text-xs sm:text-[13px] leading-relaxed overflow-x-auto">
-                    <p className={cx('mb-1.5', mutedText)}># -*- coding: utf-8 -*-</p>
-                    <p className={cx('mb-3', mutedText)}># Student-run weekly talks at IISER Bhopal</p>
+                  {/* Terminal Code Content */}
+                  <div className="p-4 sm:p-6 text-xs sm:text-[13px] leading-relaxed overflow-x-auto min-h-[290px]">
+                    {homeTermTab === 'session.py' && (
+                      <div>
+                        <p className={cx('mb-1.5', mutedText)}># Student-run weekly talks at IISER Bhopal</p>
+                        <p className="mb-3">
+                          <span className={cx('font-bold', keywordText)}>import</span>{' '}
+                          <span className={cyanText}>physics, math, chemistry, biology, cs</span>
+                        </p>
+                        <p>
+                          <span className={cx('font-bold', keywordText)}>class</span>{' '}
+                          <span className={cx('font-bold', accentText)}>OpenBoard</span>:
+                        </p>
+                        <p className={cx('pl-4', isDark ? 'text-[#86efac]' : 'text-[#166534]')}>
+                          """Weekly meetup where students share topics they are working on or reading about."""
+                        </p>
+                        <div className="pl-4 my-3">
+                          <p>
+                            <span className={cx('font-bold', keywordText)}>def</span>{' '}
+                            <span className={cx('font-bold', accentText)}>next_session</span>(
+                            <span className={cyanText}>self</span>):
+                          </p>
+                          <p className={cx('pl-4', bodyText)}>
+                            topic = <span className={keywordText}>"Whatever you find interesting right now"</span>
+                          </p>
+                          <p className={cx('pl-4', bodyText)}>
+                            format = <span className={keywordText}>"30-45 min board or slide talk + Q&amp;A"</span>
+                          </p>
+                          <p className={cx('pl-4', bodyText)}>
+                            venue = <span className={keywordText}>"Room L-8, LHC, IISER Bhopal"</span>
+                          </p>
+                          <p className="pl-4 font-bold mt-1">
+                            <span className={keywordText}>return</span> <span className={accentText}>True</span>
+                          </p>
+                        </div>
+                        <div className={cx('mt-3 pt-3 border-t', isDark ? 'border-[#193827]' : 'border-[#c5d7ca]')}>
+                          <p>
+                            <span className={cx('font-bold', accentText)}>&gt;&gt;&gt;</span> OpenBoard().next_session()
+                          </p>
+                          <p className={cx('font-bold mt-1 flex items-center gap-1', accentText)}>
+                            <span>True  # See you in L-8 at 6:00 PM</span>
+                            <span className="blinking-cursor">█</span>
+                          </p>
+                        </div>
+                      </div>
+                    )}
 
-                    <p className="mb-4">
-                      <span className={cx('font-bold', keywordText)}>import</span>{' '}
-                      <span className={cyanText}>physics, math, chemistry, biology, cs</span>
-                    </p>
+                    {homeTermTab === 'rules.py' && (
+                      <div className="space-y-2">
+                        <p className={mutedText}># Ground rules for every OpenBoard session</p>
+                        <p>
+                          <span className={cx('font-bold', keywordText)}>RULES</span> = {'{'}
+                        </p>
+                        <p className="pl-4">
+                          <span className={cyanText}>"prerequisites"</span>:{' '}
+                          <span className={keywordText}>"Keep the first 10 minutes accessible to all batches"</span>,
+                        </p>
+                        <p className="pl-4">
+                          <span className={cyanText}>"interruptions"</span>:{' '}
+                          <span className={keywordText}>"Encouraged whenever a step is unclear"</span>,
+                        </p>
+                        <p className="pl-4">
+                          <span className={cyanText}>"original_research"</span>:{' '}
+                          <span className={accentText}>False</span>{' '}
+                          <span className={mutedText}># Papers, theorems, and side projects welcome</span>,
+                        </p>
+                        <p className="pl-4">
+                          <span className={cyanText}>"slides_archived"</span>:{' '}
+                          <span className={accentText}>True</span>,
+                        </p>
+                        <p>{'}'}</p>
+                        <p className={cx('pt-2 font-bold', accentText)}>
+                          &gt;&gt;&gt; assert RULES["slides_archived"] is True <span className="blinking-cursor">█</span>
+                        </p>
+                      </div>
+                    )}
 
-                    <p>
-                      <span className={cx('font-bold', keywordText)}>class</span>{' '}
-                      <span className={cx('font-bold', accentText)}>OpenBoard</span>:
-                    </p>
-                    <p className={cx('pl-4', isDark ? 'text-[#86efac]' : 'text-[#166534]')}>
-                      """
-                      <br />
-                      A weekly meetup where students share topics they are
-                      <br />
-                      working on or reading about with people from other batches.
-                      <br />
-                      """
-                    </p>
-
-                    <div className="pl-4 my-3">
-                      <p>
-                        <span className={cx('font-bold', keywordText)}>def</span>{' '}
-                        <span className={cx('font-bold', accentText)}>next_session</span>(
-                        <span className={cyanText}>self</span>):
-                      </p>
-                      <p className={cx('pl-4', bodyText)}>
-                        topic ={' '}
-                        <span className={keywordText}>
-                          "Whatever you find interesting right now"
-                        </span>
-                      </p>
-                      <p className={cx('pl-4', bodyText)}>
-                        format ={' '}
-                        <span className={keywordText}>
-                          "30-45 min chalkboard or slide talk + questions"
-                        </span>
-                      </p>
-                      <p className={cx('pl-4', bodyText)}>
-                        venue ={' '}
-                        <span className={keywordText}>
-                          "Room L-8, LHC, IISER Bhopal"
-                        </span>
-                      </p>
-                      <p className="pl-4 font-bold mt-1">
-                        <span className={keywordText}>return</span>{' '}
-                        <span className={accentText}>True</span>
-                      </p>
-                    </div>
-
-                    <div
-                      className={cx(
-                        'mt-4 pt-3 border-t',
-                        isDark ? 'border-[#193827] text-[#c9e3d3]' : 'border-[#c5d7ca] text-[#24382c]'
-                      )}
-                    >
-                      <p className="flex items-center gap-1.5">
-                        <span className={cx('font-bold', accentText)}>&gt;&gt;&gt;</span>
-                        <span>ob = OpenBoard()</span>
-                      </p>
-                      <p className="flex items-center gap-1.5">
-                        <span className={cx('font-bold', accentText)}>&gt;&gt;&gt;</span>
-                        <span>ob.next_session()</span>
-                      </p>
-                      <p className={cx('font-bold mt-1 flex items-center gap-1', accentText)}>
-                        <span>True  # See you in L-8 at 6:00 PM</span>
-                        <span className="blinking-cursor">█</span>
-                      </p>
-                    </div>
+                    {homeTermTab === 'stats.py' && (
+                      <div className="space-y-2">
+                        <p className={mutedText}># Live repository telemetry</p>
+                        <p>
+                          <span className={cx('font-bold', keywordText)}>telemetry</span> = {'{'}
+                        </p>
+                        <p className="pl-4">
+                          <span className={cyanText}>"total_talks"</span>: <span className={accentText}>{TALKS_DATA.length}</span>,
+                        </p>
+                        <p className="pl-4">
+                          <span className={cyanText}>"gallery_frames"</span>: <span className={accentText}>{GALLERY_ITEMS.length}</span>,
+                        </p>
+                        <p className="pl-4">
+                          <span className={cyanText}>"bookmarked_by_you"</span>: <span className={accentText}>{bookmarkedIds.length}</span>,
+                        </p>
+                        <p className="pl-4">
+                          <span className={cyanText}>"departments"</span>:{' '}
+                          <span className={keywordText}>["Physics", "Math", "Chem", "Bio", "CS", "Econ"]</span>,
+                        </p>
+                        <p>{'}'}</p>
+                        <p className={cx('pt-2 font-bold', accentText)}>
+                          &gt;&gt;&gt; status: ONLINE | Room L-8 <span className="blinking-cursor">█</span>
+                        </p>
+                      </div>
+                    )}
                   </div>
-                </div>
+                </TerminalWindow>
               </div>
 
               {/* Right Column: Overview & Primary Actions */}
@@ -1896,7 +1908,7 @@ export default function App() {
                 <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
                   <span className={keywordText}>open_</span>
                   <span className={accentText}>board</span>
-                  <span className={cx('block text-lg sm:text-xl font-medium mt-2', mutedText)}>
+                  <span className={cx('block text-base sm:text-xl font-medium mt-2', mutedText)}>
                     &gt; Student talks across departments.
                   </span>
                 </h1>
@@ -1907,27 +1919,19 @@ export default function App() {
                   follow along and ask questions.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2">
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <button
                     onClick={() => handleNavClick('archive')}
-                    className={cx(
-                      'px-5 py-2.5 rounded text-xs font-bold tracking-wider hover:-translate-y-0.5 transition-all flex items-center gap-2',
-                      primaryBtn
-                    )}
+                    className={cx('px-4 sm:px-5 py-2.5 rounded text-xs font-bold tracking-wider hover:-translate-y-0.5 transition-all', primaryBtn)}
                   >
-                    <span>./BROWSE_TALKS</span>
-                    <span>-&gt;</span>
+                    ./BROWSE_TALKS -&gt;
                   </button>
 
                   <button
                     onClick={() => handleNavClick('submit')}
-                    className={cx(
-                      'px-5 py-2.5 rounded text-xs font-bold tracking-wider hover:-translate-y-0.5 transition-all flex items-center gap-2',
-                      secondaryBtn
-                    )}
+                    className={cx('px-4 sm:px-5 py-2.5 rounded text-xs font-bold tracking-wider hover:-translate-y-0.5 transition-all', secondaryBtn)}
                   >
-                    <span>./PROPOSE_TALK</span>
-                    <span>+</span>
+                    ./PROPOSE_TALK +
                   </button>
                 </div>
 
@@ -1943,151 +1947,135 @@ export default function App() {
               </div>
             </div>
 
-            {/* 4-Column Live Metrics Bar */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {/* Interactive 4-Column Metrics Bar */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
               {[
-                { number: '14', label: 'PAST_TALKS', doc: 'Slides & notes online' },
-                { number: '06', label: 'DEPARTMENTS', doc: 'Math, Phys, Chem, Bio, CS, Econ' },
-                { number: 'OPEN', label: 'SLIDES_ARCHIVE', doc: 'Direct PDF & PPTX downloads' },
-                { number: 'L-8', label: 'VENUE_ROOM', doc: 'LHC, IISER Bhopal Campus' },
+                { number: '14', label: 'PAST_TALKS', doc: 'Open slides archive', target: 'archive' },
+                { number: '30', label: 'PHOTOS', doc: 'Launch blur carousel', target: 'gallery' },
+                { number: '06', label: 'DEPARTMENTS', doc: 'Meet the speakers', target: 'about' },
+                { number: 'L-8', label: 'VENUE_ROOM', doc: 'Check upcoming slots', target: 'events' },
               ].map((m, idx) => (
-                <div
+                <button
                   key={idx}
                   data-pet-card="true"
-                  onClick={playClick}
+                  onClick={() => handleNavClick(m.target)}
                   className={cx(
-                    'shimmer-sweep p-5 rounded-lg border transition-all group cursor-pointer hover:-translate-y-0.5',
+                    'shimmer-sweep p-4 sm:p-5 rounded-lg border text-left transition-all group cursor-pointer hover:-translate-y-0.5',
                     cardSurface,
                     isDark ? 'hover:border-[#00ff66]' : 'hover:border-[#0d6e45]'
                   )}
                 >
                   <div className="flex items-center justify-between text-[10px] mb-2">
                     <span className={mutedText}>[{String(idx + 1).padStart(2, '0')}]</span>
-                    <span className={accentText}>OK</span>
+                    <span className={cx('group-hover:translate-x-0.5 transition-transform', accentText)}>-&gt;</span>
                   </div>
-                  <div
-                    className={cx(
-                      'text-2xl sm:text-3xl font-extrabold group-hover:translate-x-0.5 transition-transform',
-                      accentText
-                    )}
-                  >
-                    {m.number}
-                  </div>
+                  <div className={cx('text-2xl sm:text-3xl font-extrabold', accentText)}>{m.number}</div>
                   <div className="text-xs font-bold tracking-wider mt-1">{m.label}</div>
                   <div className={cx('text-[11px] mt-1', mutedText)}>{m.doc}</div>
-                </div>
+                </button>
               ))}
             </div>
 
             {/* Featured Talk Spotlight */}
-            <div
-              data-pet-card="true"
-              className={cx(
-                'rounded-lg border p-6 sm:p-8 flex flex-col md:flex-row gap-8 items-center transition-all relative',
-                cardSurface,
-                isDark ? 'hover:border-[#00ff66]/70' : 'hover:border-[#0d6e45]/70'
-              )}
+            <TerminalWindow
+              title="featured_talk.py --id=09"
+              rightLabel="2025-10-09 | Physics"
+              isDark={isDark}
+              cardSurface={cardSurface}
+              mutedText={mutedText}
+              accentText={accentText}
             >
-              <div
-                className={cx(
-                  'relative w-full md:w-80 h-64 md:h-80 rounded overflow-hidden flex-shrink-0 border group',
-                  isDark ? 'border-[#00ff66]/45' : 'border-[#0d6e45]/45'
-                )}
-              >
-                <img
-                  src="/sam.png"
-                  alt="Featured Speaker Samriddha Ganguly"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  onError={(e) => {
-                    e.target.src = '/sam1.jpeg';
-                  }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-                <div className="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/85 text-[#00ff66] text-[11px] font-bold border border-[#00ff66]/50">
-                  TALK #09
-                </div>
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[11px] text-slate-200">
-                  <span className="text-[#22d3ee]">Physics &amp; Topology</span>
-                  <span>2025-10-09</span>
-                </div>
-              </div>
-
-              <div className="flex-1 space-y-4">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className={cx('font-bold', keywordText)}>
-                    09 // CONDENSED MATTER &amp; TOPOLOGY
-                  </span>
-                  <span className={mutedText}>|</span>
-                  <span className={mutedText}>IISER Bhopal</span>
-                </div>
-
-                <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                  Everything Entangled All at Once
-                </h3>
-                <p className={cx('text-xs font-bold', accentText)}>
-                  speaker = "Samriddha Ganguly"  # Physics Major, 2022 Batch
-                </p>
-
-                <p className={cx('text-xs sm:text-sm leading-relaxed', bodyText)}>
-                  Not all phases of matter can be explained by local symmetry breaking. This talk introduces
-                  topological order and shows how long-range quantum entanglement organizes exotic ground states in
-                  condensed matter systems.
-                </p>
-
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {['Quantum Matter', 'Entanglement Entropy', 'Topology', 'Quantum Information'].map((tg) => (
-                    <span
-                      key={tg}
-                      className={cx(
-                        'text-[11px] px-2 py-0.5 rounded border',
-                        isDark
-                          ? 'bg-[#0b1912] text-[#a7c9b5] border-[#1f422f]'
-                          : 'bg-[#e6efe8] text-[#24382c] border-[#b8ccb9]'
-                      )}
-                    >
-                      #{tg}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 pt-3">
-                  <a
-                    href="/Everything__Entangled__All_At_Once.pdf"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={playClick}
-                    className={cx(
-                      'px-4 py-2 rounded text-xs font-bold transition-all flex items-center gap-1.5',
-                      primaryBtn
-                    )}
-                  >
-                    <span>[DOWNLOAD SLIDES.PDF]</span>
-                  </a>
-                  <button
-                    onClick={() => {
-                      playClick();
-                      setActiveModalTalk(TALKS_DATA[8]);
+              <div className="p-5 sm:p-8 flex flex-col md:flex-row gap-6 sm:gap-8 items-center">
+                <div
+                  className={cx(
+                    'relative w-full md:w-72 h-60 md:h-72 rounded overflow-hidden flex-shrink-0 border group',
+                    isDark ? 'border-[#00ff66]/45' : 'border-[#0d6e45]/45'
+                  )}
+                >
+                  <img
+                    src="/sam.png"
+                    alt="Featured Speaker Samriddha Ganguly"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    onError={(e) => {
+                      e.target.src = '/sam1.jpeg';
                     }}
-                    className={cx('px-4 py-2 rounded text-xs font-bold transition-all', neutralBtn)}
-                  >
-                    [VIEW ABSTRACT]
-                  </button>
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                  <div className="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/85 text-[#00ff66] text-[11px] font-bold border border-[#00ff66]/50">
+                    TALK #09
+                  </div>
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[11px] text-slate-200">
+                    <span className="text-[#22d3ee]">Physics &amp; Topology</span>
+                    <span>2025-10-09</span>
+                  </div>
+                </div>
+
+                <div className="flex-1 space-y-3.5">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className={cx('font-bold', keywordText)}>09 // CONDENSED MATTER &amp; TOPOLOGY</span>
+                    <span className={mutedText}>|</span>
+                    <span className={mutedText}>IISER Bhopal</span>
+                  </div>
+
+                  <h3 className="text-xl sm:text-3xl font-extrabold tracking-tight">Everything Entangled All at Once</h3>
+                  <p className={cx('text-xs font-bold', accentText)}>
+                    speaker = "Samriddha Ganguly"  # Physics Major, 2022 Batch
+                  </p>
+
+                  <p className={cx('text-xs sm:text-sm leading-relaxed', bodyText)}>
+                    Not all phases of matter can be explained by local symmetry breaking. This talk introduces
+                    topological order and shows how long-range quantum entanglement organizes exotic ground states in
+                    condensed matter systems.
+                  </p>
+
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {['Quantum Matter', 'Entanglement Entropy', 'Topology', 'Quantum Information'].map((tg) => (
+                      <span
+                        key={tg}
+                        className={cx(
+                          'text-[11px] px-2 py-0.5 rounded border',
+                          isDark
+                            ? 'bg-[#0b1912] text-[#a7c9b5] border-[#1f422f]'
+                            : 'bg-[#e6efe8] text-[#24382c] border-[#b8ccb9]'
+                        )}
+                      >
+                        #{tg}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                    <a
+                      href="/Everything__Entangled__All_At_Once.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={playClick}
+                      className={cx('px-4 py-2 rounded text-xs font-bold transition-all', primaryBtn)}
+                    >
+                      [DOWNLOAD SLIDES.PDF]
+                    </a>
+                    <button
+                      onClick={() => {
+                        playClick();
+                        setActiveModalTalk(TALKS_DATA[8]);
+                      }}
+                      className={cx('px-4 py-2 rounded text-xs font-bold transition-all', neutralBtn)}
+                    >
+                      [VIEW ABSTRACT]
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
+            </TerminalWindow>
 
-            {/* How Sessions Run (3 Pillars) */}
-            <div className="space-y-6">
-              <div className="text-left">
-                <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>
-                  # FORMAT
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
-                  How Sessions Run
-                </h2>
+            {/* How Sessions Run */}
+            <div className="space-y-5">
+              <div>
+                <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}># FORMAT</span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">How Sessions Run</h2>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
                 {[
                   {
                     step: '01 // PICK A TOPIC',
@@ -2110,14 +2098,14 @@ export default function App() {
                     data-pet-card="true"
                     onClick={playClick}
                     className={cx(
-                      'shimmer-sweep p-6 rounded-lg border transition-all hover:-translate-y-1 cursor-pointer',
+                      'shimmer-sweep p-5 sm:p-6 rounded-lg border transition-all hover:-translate-y-1 cursor-pointer',
                       cardSurface,
                       isDark ? 'hover:border-[#00ff66]' : 'hover:border-[#0d6e45]'
                     )}
                   >
                     <div className={cx('text-xs font-bold mb-2', keywordText)}>{pillar.step}</div>
                     <h3 className="text-base font-bold tracking-tight">{pillar.title}</h3>
-                    <p className={cx('text-xs mt-2.5 leading-relaxed', bodyText)}>{pillar.desc}</p>
+                    <p className={cx('text-xs mt-2 leading-relaxed', bodyText)}>{pillar.desc}</p>
                   </div>
                 ))}
               </div>
@@ -2129,7 +2117,7 @@ export default function App() {
         {/* VIEW 1: ABOUT                                         */}
         {/* ----------------------------------------------------- */}
         {activeTab === 'about' && (
-          <div className="space-y-14">
+          <div className="space-y-12">
             <div className="text-left max-w-3xl">
               <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>
                 01 // ABOUT THE GROUP
@@ -2144,57 +2132,88 @@ export default function App() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Interactive About Terminal Module Switcher */}
+            <TerminalWindow
+              title={`open_board/about/${aboutModule}.py`}
+              rightLabel="Interactive Doc"
+              isDark={isDark}
+              cardSurface={cardSurface}
+              mutedText={mutedText}
+              accentText={accentText}
+            >
               <div
-                data-pet-card="true"
                 className={cx(
-                  'p-6 sm:p-7 rounded-lg border transition-all',
-                  cardSurface,
-                  isDark ? 'hover:border-[#00ff66]' : 'hover:border-[#0d6e45]'
+                  'px-3 py-2 flex items-center gap-1.5 border-b overflow-x-auto no-scrollbar text-[11px]',
+                  isDark ? 'bg-[#060d09] border-[#193827]' : 'bg-[#edf2ec] border-[#c5d7ca]'
                 )}
               >
-                <div className={cx('text-xs font-bold mb-2', accentText)}>&gt; def what_we_do():</div>
-                <h3 className="text-lg font-bold tracking-tight mb-3">Peer-to-Peer Student Talks</h3>
-                <p className={cx('text-xs sm:text-sm leading-relaxed', bodyText)}>
-                  Most of us spend our semesters inside our own department courses. OpenBoard is a place where you can
-                  hear what friends in other majors are excited about, whether that is Erdos probability proofs,
-                  Gillespie simulations in chemistry, game theory auctions, or quantum entanglement.
-                </p>
+                {[
+                  { id: 'what_we_do', label: 'what_we_do()' },
+                  { id: 'how_to_join', label: 'how_to_join()' },
+                  { id: 'venue_info', label: 'venue_info()' },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => {
+                      playClick();
+                      setAboutModule(m.id);
+                    }}
+                    className={cx(
+                      'px-3 py-1.5 rounded font-bold whitespace-nowrap transition-all',
+                      aboutModule === m.id ? primaryBtn : neutralBtn
+                    )}
+                  >
+                    def {m.label}
+                  </button>
+                ))}
               </div>
 
-              <div
-                data-pet-card="true"
-                className={cx(
-                  'p-6 sm:p-7 rounded-lg border transition-all',
-                  cardSurface,
-                  isDark ? 'hover:border-[#fbbf24]' : 'hover:border-[#b45309]'
+              <div className="p-5 sm:p-7 space-y-3 text-xs sm:text-sm leading-relaxed">
+                {aboutModule === 'what_we_do' && (
+                  <>
+                    <div className={cx('font-bold', accentText)}>&gt; Peer-to-Peer Student Talks</div>
+                    <p className={bodyText}>
+                      Most of us spend our semesters inside our own department courses. OpenBoard is a place where you
+                      can hear what friends in other majors are excited about, whether that is Erdos probability
+                      proofs, Gillespie simulations in chemistry, game theory auctions, or quantum entanglement.
+                    </p>
+                  </>
                 )}
-              >
-                <div className={cx('text-xs font-bold mb-2', keywordText)}>&gt; def how_to_join():</div>
-                <h3 className="text-lg font-bold tracking-tight mb-3">No Jargon Barriers</h3>
-                <p className={cx('text-xs sm:text-sm leading-relaxed', bodyText)}>
-                  You do not need advanced background to attend a session. Speakers are encouraged to use the
-                  blackboard, work through concrete examples, and welcome interruptions whenever a step is unclear.
-                </p>
+                {aboutModule === 'how_to_join' && (
+                  <>
+                    <div className={cx('font-bold', keywordText)}>&gt; No Jargon Barriers</div>
+                    <p className={bodyText}>
+                      You do not need advanced background to attend a session. Speakers are encouraged to use the
+                      blackboard, work through concrete examples, and welcome interruptions whenever a step is unclear.
+                    </p>
+                  </>
+                )}
+                {aboutModule === 'venue_info' && (
+                  <>
+                    <div className={cx('font-bold', cyanText)}>&gt; Room L-8, Lecture Hall Complex</div>
+                    <p className={bodyText}>
+                      We meet in Room L-8 (LHC) at IISER Bhopal, usually in the evening around 6:00 PM IST. Bring a
+                      notebook, a friend from another batch, or an idea for a future talk.
+                    </p>
+                  </>
+                )}
               </div>
-            </div>
+            </TerminalWindow>
 
-            {/* Coordinators Section */}
-            <div className="space-y-6">
-              <div className="text-left">
-                <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>
-                  # COORDINATORS
-                </span>
+            {/* Coordinators */}
+            <div className="space-y-5">
+              <div>
+                <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}># COORDINATORS</span>
                 <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">Organizers</h3>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl">
                 {TEAM_MEMBERS.filter((m) => m.isCoordinator).map((person, idx) => (
                   <div
                     key={idx}
                     data-pet-card="true"
                     className={cx(
-                      'p-6 rounded-lg border flex flex-col sm:flex-row items-center sm:items-start gap-5 transition-all group',
+                      'p-5 sm:p-6 rounded-lg border flex flex-col sm:flex-row items-center sm:items-start gap-5 transition-all group',
                       cardSurface,
                       isDark ? 'hover:border-[#00ff66]' : 'hover:border-[#0d6e45]'
                     )}
@@ -2229,38 +2248,53 @@ export default function App() {
                       <h4 className="text-base font-bold mt-2">{person.name}</h4>
                       <p className={cx('text-xs mt-0.5', mutedText)}>{person.batch}</p>
                       <p className={cx('text-xs mt-2 leading-relaxed', bodyText)}>{person.bio}</p>
-                      <a
-                        href={`mailto:${person.email}`}
-                        className={cx(
-                          'inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded mt-3 transition-all',
-                          primaryBtn
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
+                        <a
+                          href={`mailto:${person.email}`}
+                          className={cx('text-[11px] font-bold px-2.5 py-1 rounded transition-all', primaryBtn)}
+                        >
+                          mail://{person.email}
+                        </a>
+                        {person.talkId && (
+                          <button
+                            onClick={() => {
+                              playClick();
+                              const t = TALKS_DATA.find((x) => x.id === person.talkId);
+                              if (t) setActiveModalTalk(t);
+                            }}
+                            className={cx('text-[11px] font-bold px-2.5 py-1 rounded transition-all', neutralBtn)}
+                          >
+                            [VIEW TALK]
+                          </button>
                         )}
-                      >
-                        mail://{person.email}
-                      </a>
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Past Speakers */}
-            <div className="space-y-6">
-              <div className="text-left">
-                <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>
-                  # SPEAKERS
-                </span>
-                <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight mt-1">Past Speakers</h3>
+            {/* Interactive Past Speakers Directory */}
+            <div className="space-y-5">
+              <div>
+                <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}># SPEAKERS</span>
+                <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight mt-1">
+                  Past Speakers <span className={cx('text-xs font-normal', mutedText)}>(click any card to view talk)</span>
+                </h3>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 {TEAM_MEMBERS.filter((m) => !m.isCoordinator).map((speaker, idx) => (
-                  <div
+                  <button
                     key={idx}
                     data-pet-card="true"
-                    onClick={playClick}
+                    onClick={() => {
+                      playClick();
+                      const talk = TALKS_DATA.find((t) => t.id === speaker.talkId);
+                      if (talk) setActiveModalTalk(talk);
+                    }}
                     className={cx(
-                      'shimmer-sweep p-4 rounded-lg border flex flex-col items-center text-center transition-all cursor-pointer hover:-translate-y-0.5',
+                      'shimmer-sweep p-4 rounded-lg border flex flex-col items-center text-center transition-all cursor-pointer hover:-translate-y-1',
                       cardSurface,
                       isDark ? 'hover:border-[#00ff66]' : 'hover:border-[#0d6e45]'
                     )}
@@ -2282,7 +2316,8 @@ export default function App() {
                     </div>
                     <div className="font-bold text-xs">{speaker.name}</div>
                     <div className={cx('text-[10px] font-semibold mt-1', accentText)}>{speaker.batch}</div>
-                  </div>
+                    <span className={cx('text-[10px] mt-2', mutedText)}>[INSPECT TALK -&gt;]</span>
+                  </button>
                 ))}
               </div>
             </div>
@@ -2293,264 +2328,431 @@ export default function App() {
         {/* VIEW 2: ARCHIVE - TALKS REPOSITORY & SLIDES           */}
         {/* ----------------------------------------------------- */}
         {activeTab === 'archive' && (
-          <div className="space-y-8">
+          <div className="space-y-6 sm:space-y-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>
-                  02 // ARCHIVE
-                </span>
+                <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>02 // ARCHIVE</span>
                 <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Past Talks &amp; Slides</h2>
                 <p className={cx('text-xs sm:text-sm mt-1', mutedText)}>
                   All 14 talks with downloadable slides (PDF/PPTX) and abstracts.
                 </p>
               </div>
 
-              <button
-                onClick={() => {
-                  playClick();
-                  setShowOnlyBookmarked(!showOnlyBookmarked);
-                }}
-                className={cx(
-                  'px-3.5 py-2 rounded text-xs font-bold transition-all flex items-center gap-2 self-start md:self-auto',
-                  showOnlyBookmarked ? secondaryBtn : neutralBtn
-                )}
-              >
-                <span>{showOnlyBookmarked ? '[*] SAVED ONLY' : '[ ] FILTER SAVED'}</span>
-                <span className="px-1.5 rounded text-[10px] border border-current">
-                  {bookmarkedIds.length}
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => {
+                    playClick();
+                    setSortOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'));
+                  }}
+                  className={cx('px-3 py-2 rounded text-xs font-bold transition-all', neutralBtn)}
+                >
+                  SORT: {sortOrder === 'newest' ? 'NEWEST' : 'OLDEST'}
+                </button>
+
+                <button
+                  onClick={() => {
+                    playClick();
+                    setShowOnlyBookmarked(!showOnlyBookmarked);
+                  }}
+                  className={cx(
+                    'px-3 py-2 rounded text-xs font-bold transition-all flex items-center gap-2',
+                    showOnlyBookmarked ? secondaryBtn : neutralBtn
+                  )}
+                >
+                  <span>{showOnlyBookmarked ? '[*] SAVED' : '[ ] SAVED'}</span>
+                  <span className="px-1.5 rounded text-[10px] border border-current">{bookmarkedIds.length}</span>
+                </button>
+              </div>
             </div>
 
-            {/* Search Bar */}
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="grep talks, speakers, or topics (e.g. 'Entanglement', 'Chaos', 'Analysis')..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className={cx(
-                  'w-full px-5 py-3 pl-10 rounded-lg text-xs sm:text-sm border outline-none transition-all',
-                  inputSurface
-                )}
-              />
-              <span className={cx('absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold', accentText)}>
-                &gt;
-              </span>
-              {searchQuery && (
+            {/* Terminal Search & Filter Bar */}
+            <TerminalWindow
+              title={`archive_query.py --matches=${filteredTalks.length}`}
+              rightLabel="Instant Filter"
+              isDark={isDark}
+              cardSurface={cardSurface}
+              mutedText={mutedText}
+              accentText={accentText}
+            >
+              <div className="p-4 space-y-3">
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="grep talks, speakers, or topics (e.g. 'Entanglement', 'Chaos', 'Analysis')..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className={cx('w-full px-4 py-2.5 pl-9 rounded text-xs sm:text-sm border outline-none transition-all', inputSurface)}
+                  />
+                  <span className={cx('absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold', accentText)}>
+                    &gt;
+                  </span>
+                  {searchQuery && (
+                    <button
+                      onClick={() => {
+                        playClick();
+                        setSearchQuery('');
+                      }}
+                      className={cx('absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded text-[10px] font-bold', neutralBtn)}
+                    >
+                      CLEAR
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {categoriesList.map((category) => (
+                    <button
+                      key={category}
+                      onClick={() => {
+                        playClick();
+                        setSelectedCategory(category);
+                      }}
+                      className={cx(
+                        'px-3 py-1.5 rounded text-[11px] font-bold whitespace-nowrap transition-all',
+                        selectedCategory === category ? primaryBtn : neutralBtn
+                      )}
+                    >
+                      {category}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </TerminalWindow>
+
+            {/* Talk Cards Grid */}
+            {filteredTalks.length === 0 ? (
+              <div className={cx('p-8 rounded-lg border text-center text-xs space-y-3', cardSurface)}>
+                <p className={accentText}>&gt; 0 results found for current filter.</p>
                 <button
                   onClick={() => {
                     playClick();
                     setSearchQuery('');
+                    setSelectedCategory('All');
+                    setShowOnlyBookmarked(false);
                   }}
-                  className={cx(
-                    'absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded text-[10px] font-bold transition-all',
-                    neutralBtn
-                  )}
+                  className={cx('px-4 py-2 rounded font-bold', primaryBtn)}
                 >
-                  CLEAR
+                  [RESET FILTERS]
                 </button>
-              )}
-            </div>
-
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2">
-              {categoriesList.map((category) => {
-                const isSelected = selectedCategory === category;
-                return (
-                  <button
-                    key={category}
-                    onClick={() => {
-                      playClick();
-                      setSelectedCategory(category);
-                    }}
-                    className={cx(
-                      'px-3 py-1.5 rounded text-xs font-bold whitespace-nowrap transition-all',
-                      isSelected ? primaryBtn : neutralBtn
-                    )}
-                  >
-                    {category}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Talk Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredTalks.map((talk) => {
-                const isBookmarked = bookmarkedIds.includes(talk.id);
-                return (
-                  <div
-                    key={talk.id}
-                    data-pet-card="true"
-                    onClick={() => {
-                      playClick();
-                      setActiveModalTalk(talk);
-                    }}
-                    className={cx(
-                      'group rounded-lg border p-5 flex flex-col justify-between transition-all duration-300 cursor-pointer hover:-translate-y-1 relative',
-                      cardSurface,
-                      isDark
-                        ? 'hover:border-[#00ff66] hover:shadow-[0_0_24px_rgba(0,255,102,0.14)]'
-                        : 'hover:border-[#0d6e45] hover:shadow-lg'
-                    )}
-                  >
-                    {/* Poster */}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredTalks.map((talk) => {
+                  const isBookmarked = bookmarkedIds.includes(talk.id);
+                  return (
                     <div
+                      key={talk.id}
+                      data-pet-card="true"
+                      onClick={() => {
+                        playClick();
+                        setActiveModalTalk(talk);
+                      }}
                       className={cx(
-                        'relative w-full h-44 rounded overflow-hidden mb-4 border',
-                        isDark ? 'bg-[#040806] border-[#193827]' : 'bg-[#102218] border-[#b8ccb9]'
+                        'group rounded-lg border p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 cursor-pointer hover:-translate-y-1 relative',
+                        cardSurface,
+                        isDark
+                          ? 'hover:border-[#00ff66] hover:shadow-[0_0_24px_rgba(0,255,102,0.14)]'
+                          : 'hover:border-[#0d6e45] hover:shadow-lg'
                       )}
                     >
-                      <img
-                        src={talk.poster}
-                        alt={talk.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        onError={(e) => {
-                          e.target.src = '/photo1.jpeg';
-                        }}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-                      <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded text-[10px] font-bold bg-black/85 text-[#00ff66] border border-[#00ff66]/50">
-                        #{talk.number}
-                      </div>
-
-                      <button
-                        onClick={(e) => handleToggleBookmark(talk.id, e)}
-                        title={isBookmarked ? 'Remove bookmark' : 'Save talk'}
-                        className={cx(
-                          'absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/80 border text-[10px] font-bold hover:scale-105 transition-transform',
-                          isBookmarked ? 'border-[#fbbf24] text-[#fbbf24]' : 'border-white/30 text-slate-200'
-                        )}
-                      >
-                        {isBookmarked ? '[SAVED]' : '[SAVE]'}
-                      </button>
-
-                      <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-[11px] text-slate-200">
-                        <span className="text-[#00ff66] font-bold">{talk.category}</span>
-                        <span>{talk.date}</span>
-                      </div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 flex flex-col justify-between space-y-3">
-                      <div>
-                        <h3
-                          className={cx(
-                            'font-bold text-sm sm:text-base transition-colors leading-snug',
-                            isDark ? 'group-hover:text-[#00ff66]' : 'group-hover:text-[#0d6e45]'
-                          )}
-                        >
-                          {talk.title}
-                        </h3>
-                        <div className={cx('text-xs font-semibold mt-1', mutedText)}>{talk.speaker}</div>
-                        <p className={cx('text-xs mt-2 line-clamp-3 leading-relaxed', bodyText)}>
-                          {talk.abstract}
-                        </p>
-                      </div>
-
-                      {/* Footer */}
                       <div
                         className={cx(
-                          'pt-3 border-t flex items-center justify-between gap-2',
-                          isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
+                          'relative w-full h-44 rounded overflow-hidden mb-4 border',
+                          isDark ? 'bg-[#040806] border-[#193827]' : 'bg-[#102218] border-[#b8ccb9]'
                         )}
                       >
-                        <div className="flex items-center gap-1 overflow-hidden">
-                          {talk.tags.slice(0, 2).map((tg) => (
-                            <span
-                              key={tg}
-                              className={cx(
-                                'text-[10px] px-2 py-0.5 rounded truncate',
-                                isDark
-                                  ? 'bg-[#0b1912] text-[#a7c9b5]'
-                                  : 'bg-[#e6efe8] text-[#24382c] border border-[#c5d7ca]'
-                              )}
-                            >
-                              {tg}
-                            </span>
-                          ))}
+                        <img
+                          src={talk.poster}
+                          alt={talk.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          onError={(e) => {
+                            e.target.src = '/photo1.jpeg';
+                          }}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                        <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded text-[10px] font-bold bg-black/85 text-[#00ff66] border border-[#00ff66]/50">
+                          #{talk.number}
                         </div>
 
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          {talk.slidesUrl && (
-                            <a
-                              href={talk.slidesUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                playClick();
-                              }}
-                              className={cx(
-                                'px-2.5 py-1 rounded text-[10px] font-bold transition-all',
-                                primaryBtn
-                              )}
-                            >
-                              SLIDES
-                            </a>
+                        <button
+                          onClick={(e) => handleToggleBookmark(talk.id, e)}
+                          className={cx(
+                            'absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/80 border text-[10px] font-bold hover:scale-105 transition-transform',
+                            isBookmarked ? 'border-[#fbbf24] text-[#fbbf24]' : 'border-white/30 text-slate-200'
                           )}
-                          <span className={cx('text-xs transition-transform group-hover:translate-x-1', mutedText)}>
-                            -&gt;
-                          </span>
+                        >
+                          {isBookmarked ? '[SAVED]' : '[SAVE]'}
+                        </button>
+
+                        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-[11px] text-slate-200">
+                          <span className="text-[#00ff66] font-bold">{talk.category}</span>
+                          <span>{talk.date}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex-1 flex flex-col justify-between space-y-3">
+                        <div>
+                          <h3
+                            className={cx(
+                              'font-bold text-sm sm:text-base transition-colors leading-snug',
+                              isDark ? 'group-hover:text-[#00ff66]' : 'group-hover:text-[#0d6e45]'
+                            )}
+                          >
+                            {talk.title}
+                          </h3>
+                          <div className={cx('text-xs font-semibold mt-1', mutedText)}>{talk.speaker}</div>
+                          <p className={cx('text-xs mt-2 line-clamp-3 leading-relaxed', bodyText)}>{talk.abstract}</p>
+                        </div>
+
+                        <div
+                          className={cx(
+                            'pt-3 border-t flex items-center justify-between gap-2',
+                            isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
+                          )}
+                        >
+                          <div className="flex items-center gap-1 overflow-hidden">
+                            {talk.tags.slice(0, 2).map((tg) => (
+                              <span
+                                key={tg}
+                                className={cx(
+                                  'text-[10px] px-2 py-0.5 rounded truncate',
+                                  isDark
+                                    ? 'bg-[#0b1912] text-[#a7c9b5]'
+                                    : 'bg-[#e6efe8] text-[#24382c] border border-[#c5d7ca]'
+                                )}
+                              >
+                                {tg}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            {talk.slidesUrl && (
+                              <a
+                                href={talk.slidesUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  playClick();
+                                }}
+                                className={cx('px-2.5 py-1 rounded text-[10px] font-bold transition-all', primaryBtn)}
+                              >
+                                SLIDES
+                              </a>
+                            )}
+                            <span className={cx('text-xs transition-transform group-hover:translate-x-1', mutedText)}>
+                              -&gt;
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
         {/* ----------------------------------------------------- */}
-        {/* VIEW 3: GALLERY - ALL PHOTOS FROM PUBLIC/             */}
+        {/* VIEW 3: GALLERY - ROTATING BLUR CAROUSEL              */}
         {/* ----------------------------------------------------- */}
         {activeTab === 'gallery' && (
-          <div className="space-y-8">
-            <div className="text-left max-w-2xl">
-              <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>
-                03 // PHOTOS
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Sessions &amp; Board Work</h2>
-              <p className={cx('text-xs sm:text-sm mt-1', mutedText)}>
-                Photos from past talks, derivations, and discussions in Room L-8, LHC.
-              </p>
-            </div>
+          <div className="space-y-6 sm:space-y-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>03 // PHOTOS</span>
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Sessions &amp; Board Work</h2>
+                <p className={cx('text-xs sm:text-sm mt-1', mutedText)}>
+                  Swipe, click side frames, or use arrow keys to rotate through Room L-8 session photos.
+                </p>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {GALLERY_ITEMS.map((item, idx) => (
-                <div
-                  key={idx}
-                  data-pet-card="true"
+              <div className="flex flex-wrap items-center gap-2">
+                {galleryCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => {
+                      playClick();
+                      setGalleryCategory(cat);
+                    }}
+                    className={cx(
+                      'px-3 py-1.5 rounded text-xs font-bold transition-all',
+                      galleryCategory === cat ? primaryBtn : neutralBtn
+                    )}
+                  >
+                    {cat}
+                  </button>
+                ))}
+                <button
                   onClick={() => {
                     playClick();
-                    setActiveLightboxImg(item);
+                    setIsAutoRotating((prev) => !prev);
                   }}
+                  className={cx('px-3 py-1.5 rounded text-xs font-bold transition-all', isAutoRotating ? secondaryBtn : neutralBtn)}
+                >
+                  {isAutoRotating ? 'AUTO:ON' : 'AUTO:OFF'}
+                </button>
+              </div>
+            </div>
+
+            {/* Rotating Depth & Blur Carousel inside Terminal Chrome */}
+            <TerminalWindow
+              title={`gallery_carousel.py --frame=${String(carouselIndex + 1).padStart(2, '0')}/${String(filteredGallery.length).padStart(2, '0')}`}
+              rightLabel={isAutoRotating ? 'Rotating | Swipe / Keys' : 'Paused | Swipe / Keys'}
+              isDark={isDark}
+              cardSurface={cardSurface}
+              mutedText={mutedText}
+              accentText={accentText}
+            >
+              <div
+                className="relative h-[340px] sm:h-[450px] md:h-[500px] w-full flex items-center justify-center overflow-hidden select-none px-2"
+                onTouchStart={(e) => {
+                  touchStartXRef.current = e.touches[0].clientX;
+                }}
+                onTouchEnd={(e) => {
+                  if (touchStartXRef.current === null) return;
+                  const diff = e.changedTouches[0].clientX - touchStartXRef.current;
+                  if (Math.abs(diff) > 40) {
+                    stepCarousel(diff < 0 ? 1 : -1);
+                  }
+                  touchStartXRef.current = null;
+                }}
+              >
+                {filteredGallery.map((item, idx) => {
+                  const offset = getCarouselOffset(idx, carouselIndex, filteredGallery.length);
+                  const absOffset = Math.abs(offset);
+                  if (absOffset > 2) return null;
+
+                  const isCenter = offset === 0;
+                  const translateX = offset * 62; // percentage shift
+                  const scale = isCenter ? 1 : absOffset === 1 ? 0.78 : 0.6;
+                  const rotateY = offset * -14;
+                  const blurPx = isCenter ? 0 : absOffset === 1 ? 4 : 8;
+                  const opacity = isCenter ? 1 : absOffset === 1 ? 0.58 : 0.24;
+                  const zIndex = 30 - absOffset * 10;
+
+                  return (
+                    <div
+                      key={`${item.src}-${idx}`}
+                      onClick={() => {
+                        if (isCenter) {
+                          playClick();
+                          setActiveLightboxImg(item);
+                        } else {
+                          playClick();
+                          setCarouselIndex(idx);
+                        }
+                      }}
+                      style={{
+                        transform: `translateX(${translateX}%) scale(${scale}) perspective(1000px) rotateY(${rotateY}deg)`,
+                        filter: `blur(${blurPx}px)`,
+                        opacity,
+                        zIndex,
+                        transition: 'all 0.55s cubic-bezier(0.22, 1, 0.36, 1)',
+                      }}
+                      className={cx(
+                        'absolute w-[84%] sm:w-[66%] md:w-[56%] max-w-2xl h-[270px] sm:h-[370px] md:h-[410px] rounded-lg overflow-hidden border cursor-pointer shadow-2xl',
+                        isCenter
+                          ? isDark
+                            ? 'border-[#00ff66] shadow-[0_0_36px_rgba(0,255,102,0.22)]'
+                            : 'border-[#0d6e45] shadow-[0_14px_36px_rgba(13,110,69,0.22)]'
+                          : isDark
+                          ? 'border-[#193827]'
+                          : 'border-[#b8ccb9]'
+                      )}
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.title}
+                        className="w-full h-full object-cover bg-black"
+                        onError={(e) => {
+                          e.target.src = '/photo1.jpeg';
+                        }}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+
+                      <div className="absolute top-3 left-3 flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded bg-black/80 text-[#00ff66] border border-[#00ff66]/50 text-[10px] font-bold">
+                          [{item.category.toUpperCase()}]
+                        </span>
+                        {isCenter && (
+                          <span className="px-2 py-0.5 rounded bg-black/75 text-slate-200 border border-white/25 text-[10px]">
+                            CLICK TO ZOOM
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4">
+                        <h3 className="text-sm sm:text-lg font-extrabold text-white">{item.title}</h3>
+                        <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5 line-clamp-2">{item.caption}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Left / Right Carousel Controls */}
+                <button
+                  onClick={() => stepCarousel(-1)}
+                  aria-label="Previous photo"
                   className={cx(
-                    'group relative rounded-lg overflow-hidden border cursor-pointer transition-all duration-300 hover:-translate-y-1',
-                    cardSurface,
-                    isDark ? 'hover:border-[#00ff66]' : 'hover:border-[#0d6e45]'
+                    'absolute left-2 sm:left-4 z-40 px-3 py-2 rounded text-xs font-bold backdrop-blur-md transition-all',
+                    primaryBtn
                   )}
                 >
-                  <div className="w-full h-52 bg-[#040806] overflow-hidden">
-                    <img
-                      src={item.src}
-                      alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      onError={(e) => {
-                        e.target.src = '/photo1.jpeg';
+                  &lt;-
+                </button>
+                <button
+                  onClick={() => stepCarousel(1)}
+                  aria-label="Next photo"
+                  className={cx(
+                    'absolute right-2 sm:right-4 z-40 px-3 py-2 rounded text-xs font-bold backdrop-blur-md transition-all',
+                    primaryBtn
+                  )}
+                >
+                  -&gt;
+                </button>
+              </div>
+
+              {/* Interactive Filmstrip Selector */}
+              <div
+                className={cx(
+                  'p-3 border-t flex items-center gap-2 overflow-x-auto no-scrollbar',
+                  isDark ? 'bg-[#050b08] border-[#193827]' : 'bg-[#edf2ec] border-[#c5d7ca]'
+                )}
+              >
+                {filteredGallery.map((item, idx) => {
+                  const isCurrent = idx === carouselIndex;
+                  return (
+                    <button
+                      key={`thumb-${idx}`}
+                      onClick={() => {
+                        playClick();
+                        setCarouselIndex(idx);
                       }}
-                    />
-                  </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent opacity-95 sm:opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end">
-                    <span className="text-[10px] text-[#00ff66] uppercase font-bold">[{item.category}]</span>
-                    <h4 className="font-bold text-xs text-white mt-0.5">{item.title}</h4>
-                    <p className="text-[11px] text-slate-300 line-clamp-2 mt-0.5">{item.caption}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+                      className={cx(
+                        'relative w-14 h-11 sm:w-16 sm:h-12 rounded overflow-hidden flex-shrink-0 border transition-all',
+                        isCurrent
+                          ? isDark
+                            ? 'border-[#00ff66] scale-105 opacity-100'
+                            : 'border-[#0d6e45] scale-105 opacity-100'
+                          : 'border-transparent opacity-50 hover:opacity-85'
+                      )}
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.target.src = '/photo1.jpeg';
+                        }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </TerminalWindow>
           </div>
         )}
 
@@ -2558,15 +2760,24 @@ export default function App() {
         {/* VIEW 4: EVENTS - UPCOMING SESSIONS                    */}
         {/* ----------------------------------------------------- */}
         {activeTab === 'events' && (
-          <div className="space-y-8">
-            <div className="text-left max-w-2xl">
-              <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>
-                04 // SCHEDULE
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Upcoming Talks</h2>
-              <p className={cx('text-xs sm:text-sm mt-1', mutedText)}>
-                Sessions take place in Room L-8, Lecture Hall Complex (LHC), IISER Bhopal.
-              </p>
+          <div className="space-y-6 sm:space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>04 // SCHEDULE</span>
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Upcoming Talks</h2>
+                <p className={cx('text-xs sm:text-sm mt-1', mutedText)}>
+                  Sessions take place in Room L-8, Lecture Hall Complex (LHC), IISER Bhopal.
+                </p>
+              </div>
+
+              <div
+                className={cx(
+                  'px-3.5 py-2 rounded border text-xs font-bold self-start sm:self-auto',
+                  isDark ? 'bg-[#07100b] border-[#193827] text-[#00ff66]' : 'bg-[#fafcf8] border-[#bdd1c3] text-[#0d6e45]'
+                )}
+              >
+                CLOCK: {istClock || '18:00:00 IST'}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl">
@@ -2580,6 +2791,7 @@ export default function App() {
                   time: '18:00 IST',
                   venue: 'Room L-8, LHC, IISER Bhopal',
                   desc: 'How biological patterns form through feedback loops and reaction-diffusion equations.',
+                  isOpenSlot: false,
                 },
                 {
                   id: 'evt-15',
@@ -2590,82 +2802,98 @@ export default function App() {
                   time: '18:00 IST',
                   venue: 'Room L-8, LHC, IISER Bhopal',
                   desc: 'Want to present a paper or topic next week? Head over to the Propose tab to send us your title and abstract.',
+                  isOpenSlot: true,
                 },
               ].map((evt) => {
                 const compactDate = evt.date.replace(/-/g, '');
+                const isRsvped = rsvpIds.includes(evt.id);
+
                 return (
-                  <div
+                  <TerminalWindow
                     key={evt.id}
-                    data-pet-card="true"
-                    className={cx(
-                      'p-6 sm:p-7 rounded-lg border flex flex-col justify-between transition-all hover:-translate-y-0.5',
-                      cardSurface,
-                      isDark ? 'hover:border-[#00ff66]' : 'hover:border-[#0d6e45]'
-                    )}
+                    title={`event_slot_${evt.id}.py`}
+                    rightLabel={evt.date}
+                    isDark={isDark}
+                    cardSurface={cardSurface}
+                    mutedText={mutedText}
+                    accentText={accentText}
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between text-xs">
-                        <span
+                    <div className="p-5 sm:p-6 flex flex-col justify-between h-full space-y-5">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between text-xs">
+                          <span
+                            className={cx(
+                              'px-2 py-0.5 rounded border font-bold text-[11px]',
+                              evt.isOpenSlot
+                                ? isDark
+                                  ? 'bg-[#fbbf24]/10 text-[#fbbf24] border-[#fbbf24]/60'
+                                  : 'bg-[#b45309]/10 text-[#b45309] border-[#b45309]/60'
+                                : isDark
+                                ? 'bg-[#00ff66]/10 text-[#00ff66] border-[#00ff66]/60'
+                                : 'bg-[#0d6e45]/10 text-[#0d6e45] border-[#0d6e45]/60'
+                            )}
+                          >
+                            {evt.isOpenSlot ? 'OPEN_SLOT' : 'SCHEDULED'}
+                          </span>
+                          <span className={mutedText}>{evt.time}</span>
+                        </div>
+
+                        <h3 className="text-lg font-bold tracking-tight">{evt.title}</h3>
+                        <p className={cx('text-xs font-bold', accentText)}>
+                          {evt.speaker} | {evt.batch}
+                        </p>
+                        <p className={cx('text-xs leading-relaxed', bodyText)}>{evt.desc}</p>
+
+                        <div
                           className={cx(
-                            'px-2 py-0.5 rounded border font-bold text-[11px]',
+                            'p-3.5 rounded border text-xs space-y-1',
                             isDark
-                              ? 'bg-[#00ff66]/10 text-[#00ff66] border-[#00ff66]/60'
-                              : 'bg-[#0d6e45]/10 text-[#0d6e45] border-[#0d6e45]/60'
+                              ? 'bg-[#040906]/90 border-[#193827] text-[#c9e3d3]'
+                              : 'bg-[#ebf2ec] border-[#bdd1c3] text-[#24382c]'
                           )}
                         >
-                          SCHEDULED
-                        </span>
-                        <span className={mutedText}>{evt.date}</span>
+                          <div>venue = "{evt.venue}"</div>
+                          <div>date  = "{evt.date}"</div>
+                        </div>
                       </div>
-
-                      <h3 className="text-lg font-bold tracking-tight">{evt.title}</h3>
-                      <p className={cx('text-xs font-bold', accentText)}>
-                        {evt.speaker} | {evt.batch}
-                      </p>
-                      <p className={cx('text-xs leading-relaxed', bodyText)}>{evt.desc}</p>
 
                       <div
                         className={cx(
-                          'p-3.5 rounded border text-xs space-y-1',
-                          isDark
-                            ? 'bg-[#040906]/90 border-[#193827] text-[#c9e3d3]'
-                            : 'bg-[#ebf2ec] border-[#bdd1c3] text-[#24382c]'
+                          'pt-4 border-t flex flex-wrap items-center justify-between gap-2',
+                          isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
                         )}
                       >
-                        <div>venue = "{evt.venue}"</div>
-                        <div>time  = "{evt.time}"</div>
+                        {evt.isOpenSlot ? (
+                          <button
+                            onClick={() => handleNavClick('submit')}
+                            className={cx('px-4 py-2 rounded text-xs font-bold transition-all', secondaryBtn)}
+                          >
+                            [CLAIM THIS SLOT -&gt;]
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleToggleRsvp(evt.id)}
+                            className={cx('px-4 py-2 rounded text-xs font-bold transition-all', isRsvped ? secondaryBtn : primaryBtn)}
+                          >
+                            {isRsvped ? '[✓ RSVP CONFIRMED]' : '[RSVP FOR TALK]'}
+                          </button>
+                        )}
+
+                        <button
+                          onClick={() => {
+                            playClick();
+                            const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
+                              `OpenBoard: ${evt.title}`
+                            )}&dates=${compactDate}T123000Z/${compactDate}T133000Z&location=${encodeURIComponent(evt.venue)}`;
+                            window.open(gcalUrl, '_blank');
+                          }}
+                          className={cx('px-3.5 py-2 rounded text-xs font-bold transition-all', neutralBtn)}
+                        >
+                          [+ CALENDAR]
+                        </button>
                       </div>
                     </div>
-
-                    <div
-                      className={cx(
-                        'mt-6 pt-4 border-t flex flex-wrap items-center justify-between gap-2',
-                        isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
-                      )}
-                    >
-                      <button
-                        onClick={() => {
-                          playSuccess();
-                          alert(`RSVP noted for "${evt.title}". See you at ${evt.venue}!`);
-                        }}
-                        className={cx('px-4 py-2 rounded text-xs font-bold transition-all', primaryBtn)}
-                      >
-                        [RSVP FOR TALK]
-                      </button>
-                      <button
-                        onClick={() => {
-                          playClick();
-                          const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
-                            `OpenBoard: ${evt.title}`
-                          )}&dates=${compactDate}T123000Z/${compactDate}T133000Z&location=${encodeURIComponent(evt.venue)}`;
-                          window.open(gcalUrl, '_blank');
-                        }}
-                        className={cx('px-3.5 py-2 rounded text-xs font-bold transition-all', neutralBtn)}
-                      >
-                        [+ ADD TO CALENDAR]
-                      </button>
-                    </div>
-                  </div>
+                  </TerminalWindow>
                 );
               })}
             </div>
@@ -2676,327 +2904,232 @@ export default function App() {
         {/* VIEW 5: PROPOSE - FORM -> DRAFT EMAIL TO OPENBOARD    */}
         {/* ----------------------------------------------------- */}
         {activeTab === 'submit' && (
-          <div className="max-w-3xl mx-auto space-y-8">
+          <div className="max-w-3xl mx-auto space-y-6 sm:space-y-8">
             <div className="text-left">
-              <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>
-                05 // GIVE A TALK
-              </span>
+              <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>05 // GIVE A TALK</span>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Propose a Talk</h2>
               <p className={cx('text-xs sm:text-sm mt-1 leading-relaxed', bodyText)}>
-                Fill out the form below first. When you click draft, it prepares a complete email to{' '}
+                Fill out the form below. Clicking draft prepares a complete email to{' '}
                 <span className={cx('font-bold', accentText)}>{OPENBOARD_EMAIL}</span> with your{' '}
-                <span className={cx('font-bold', accentText)}>#OB-2026</span> submission number, talk title in the
-                subject line, and all form details filled in so you can review it and hit send.
+                <span className={cx('font-bold', accentText)}>#OB-2026</span> submission number so you can review and
+                send it.
               </p>
             </div>
 
             {formStatus === 'drafted' ? (
-              <div
-                className={cx(
-                  'p-6 sm:p-8 rounded-lg border space-y-6 shadow-2xl',
-                  isDark ? 'bg-[#07100b]/95 border-[#00ff66]' : 'bg-[#fafcf8] border-[#0d6e45]'
-                )}
+              <TerminalWindow
+                title={`proposal_draft_${lastSerialNumber}.eml`}
+                rightLabel="Ready to Send"
+                isDark={isDark}
+                cardSurface={cardSurface}
+                mutedText={mutedText}
+                accentText={accentText}
               >
-                <div
-                  className={cx(
-                    'flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4',
-                    isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
-                  )}
-                >
+                <div className="p-5 sm:p-8 space-y-5">
                   <div className="flex items-center gap-3">
                     <div
                       className={cx(
-                        'w-10 h-10 rounded flex items-center justify-center text-sm font-bold border',
-                        isDark
-                          ? 'bg-[#00ff66]/15 text-[#00ff66] border-[#00ff66]'
-                          : 'bg-[#0d6e45]/10 text-[#0d6e45] border-[#0d6e45]'
+                        'w-10 h-10 rounded flex items-center justify-center text-xs font-bold border',
+                        isDark ? 'bg-[#00ff66]/15 text-[#00ff66] border-[#00ff66]' : 'bg-[#0d6e45]/10 text-[#0d6e45] border-[#0d6e45]'
                       )}
                     >
                       OK
                     </div>
                     <div>
-                      <div
-                        className={cx(
-                          'inline-block px-2 py-0.5 rounded border text-[10px] font-bold',
-                          isDark
-                            ? 'bg-[#00ff66]/12 border-[#00ff66] text-[#00ff66]'
-                            : 'bg-[#0d6e45]/10 border-[#0d6e45] text-[#0d6e45]'
-                        )}
-                      >
-                        SUBMISSION #{lastSerialNumber}
-                      </div>
-                      <h3 className="text-base sm:text-lg font-bold mt-1">
-                        EMAIL DRAFT READY TO REVIEW &amp; SEND
-                      </h3>
+                      <div className={cx('text-[10px] font-bold', accentText)}>SUBMISSION #{lastSerialNumber}</div>
+                      <h3 className="text-base sm:text-lg font-bold">EMAIL DRAFT READY</h3>
                     </div>
                   </div>
-                </div>
 
-                <p className={cx('text-xs leading-relaxed', bodyText)}>
-                  Your talk proposal for <strong>"{formState.title}"</strong> is drafted and addressed to{' '}
-                  <span className={cx('font-bold', accentText)}>{OPENBOARD_EMAIL}</span>. If your mail app did not
-                  open automatically, pick an option below to review and send it:
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <a
-                    href={proposalDraft.mailtoUrl}
-                    onClick={playClick}
-                    className={cx(
-                      'px-4 py-2.5 rounded text-xs font-bold transition-all flex items-center gap-2',
-                      primaryBtn
-                    )}
-                  >
-                    <span>[OPEN IN MAIL APP &amp; SEND]</span>
-                  </a>
-
-                  <a
-                    href={proposalDraft.gmailUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={playClick}
-                    className={cx(
-                      'px-4 py-2.5 rounded text-xs font-bold transition-all flex items-center gap-2',
-                      secondaryBtn
-                    )}
-                  >
-                    <span>[OPEN IN GMAIL WEB -&gt;]</span>
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleCopyText(`Subject: ${proposalDraft.subject}\n\n${proposalDraft.body}`, setCopiedProposal)
-                    }
-                    className={cx('px-4 py-2.5 rounded text-xs font-bold transition-all', neutralBtn)}
-                  >
-                    {copiedProposal ? '[COPIED DRAFT]' : '[COPY DRAFT TEXT]'}
-                  </button>
-                </div>
-
-                <div
-                  className={cx(
-                    'rounded border p-4 space-y-3 text-xs',
-                    isDark ? 'bg-[#040906] border-[#193827]' : 'bg-[#edf2ec] border-[#b8ccb9]'
-                  )}
-                >
-                  <div className={cx('text-[10px] uppercase tracking-wider font-bold', accentText)}>
-                    # DRAFTED EMAIL PREVIEW
-                  </div>
-                  <div
-                    className={cx(
-                      'space-y-1 border-b pb-2.5 text-[11px]',
-                      isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
-                    )}
-                  >
-                    <div>
-                      <span className={mutedText}>To: </span>
-                      <span className={cx('font-bold', accentText)}>{OPENBOARD_EMAIL}</span>
-                    </div>
-                    <div>
-                      <span className={mutedText}>Subject: </span>
-                      <span className={cx('font-bold', keywordText)}>{proposalDraft.subject}</span>
-                    </div>
-                  </div>
-                  <pre className={cx('whitespace-pre-wrap text-[11px] leading-relaxed max-h-64 overflow-y-auto', bodyText)}>
-                    {proposalDraft.body}
-                  </pre>
-                </div>
-
-                <div
-                  className={cx(
-                    'pt-3 flex flex-wrap items-center justify-between gap-3 border-t',
-                    isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      setFormStatus('idle');
-                    }}
-                    className={cx('px-4 py-2 rounded text-xs font-bold transition-all', neutralBtn)}
-                  >
-                    &lt;- Edit Form Details
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      setFormStatus('idle');
-                      setFormState({
-                        name: '',
-                        email: '',
-                        batchOrAffiliation: '',
-                        title: '',
-                        department: 'Physics',
-                        abstract: '',
-                        prerequisites: 'Basic undergraduate math',
-                        preferredDate: '',
-                        tags: 'Physics, Math',
-                      });
-                    }}
-                    className={cx('px-4 py-2 rounded text-xs font-bold transition-all', primaryBtn)}
-                  >
-                    Start New Proposal
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <form
-                onSubmit={handleSubmitProposal}
-                className={cx('p-6 sm:p-8 rounded-lg border space-y-4 text-xs', cardSurface)}
-              >
-                <div
-                  className={cx(
-                    'flex flex-wrap items-center justify-between gap-2 border-b pb-3 text-[11px]',
-                    isDark ? 'border-[#193827] text-[#7b9a87]' : 'border-[#c5d7ca] text-[#4c6355]'
-                  )}
-                >
-                  <span>&gt; to = "{OPENBOARD_EMAIL}"</span>
-                  <span className={cx('font-bold', accentText)}>[FILL FORM -&gt; REVIEW &amp; SEND EMAIL]</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                  <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Your Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Your name"
-                      value={formState.name}
-                      onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                      className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                    />
-                  </div>
-
-                  <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Your Email *</label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="username@iiserb.ac.in"
-                      value={formState.email}
-                      onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-                      className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                    />
-                  </div>
-
-                  <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Batch / Department</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 2022 Batch, Physics"
-                      value={formState.batchOrAffiliation}
-                      onChange={(e) => setFormState({ ...formState, batchOrAffiliation: e.target.value })}
-                      className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Talk Title *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Title of your talk"
-                      value={formState.title}
-                      onChange={(e) => setFormState({ ...formState, title: e.target.value })}
-                      className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                    />
-                  </div>
-
-                  <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Subject Area *</label>
-                    <select
-                      value={formState.department}
-                      onChange={(e) => setFormState({ ...formState, department: e.target.value })}
-                      className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <a href={proposalDraft.mailtoUrl} onClick={playClick} className={cx('px-4 py-2.5 rounded text-xs font-bold', primaryBtn)}>
+                      [OPEN MAIL APP]
+                    </a>
+                    <a
+                      href={proposalDraft.gmailUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={playClick}
+                      className={cx('px-4 py-2.5 rounded text-xs font-bold', secondaryBtn)}
                     >
-                      <option value="Physics">Physics</option>
-                      <option value="Mathematics">Mathematics</option>
-                      <option value="Chemistry">Chemistry</option>
-                      <option value="Biology">Biology</option>
-                      <option value="Computer Science">Computer Science</option>
-                      <option value="Economics & Social Sciences">Economics &amp; Social Sciences</option>
-                      <option value="Interdisciplinary">Interdisciplinary / Other</option>
-                    </select>
+                      [OPEN GMAIL WEB -&gt;]
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyText(`Subject: ${proposalDraft.subject}\n\n${proposalDraft.body}`, setCopiedProposal)}
+                      className={cx('px-4 py-2.5 rounded text-xs font-bold', neutralBtn)}
+                    >
+                      {copiedProposal ? '[COPIED]' : '[COPY DRAFT]'}
+                    </button>
+                  </div>
+
+                  <div className={cx('rounded border p-4 space-y-2 text-xs', isDark ? 'bg-[#040906] border-[#193827]' : 'bg-[#edf2ec] border-[#b8ccb9]')}>
+                    <div className={cx('text-[11px] font-bold', keywordText)}>{proposalDraft.subject}</div>
+                    <pre className={cx('whitespace-pre-wrap text-[11px] leading-relaxed max-h-60 overflow-y-auto', bodyText)}>
+                      {proposalDraft.body}
+                    </pre>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <button type="button" onClick={() => { playClick(); setFormStatus('idle'); }} className={cx('px-4 py-2 rounded text-xs font-bold', neutralBtn)}>
+                      &lt;- Edit Form
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setFormStatus('idle');
+                        setFormState({
+                          name: '',
+                          email: '',
+                          batchOrAffiliation: '',
+                          title: '',
+                          department: 'Physics',
+                          abstract: '',
+                          prerequisites: 'Basic undergraduate math',
+                          preferredDate: '',
+                          tags: 'Physics, Math',
+                        });
+                      }}
+                      className={cx('px-4 py-2 rounded text-xs font-bold', primaryBtn)}
+                    >
+                      Start New Proposal
+                    </button>
                   </div>
                 </div>
+              </TerminalWindow>
+            ) : (
+              <TerminalWindow
+                title="propose_talk.py"
+                rightLabel="mailto + Gmail Web"
+                isDark={isDark}
+                cardSurface={cardSurface}
+                mutedText={mutedText}
+                accentText={accentText}
+              >
+                <form onSubmit={handleSubmitProposal} className="p-5 sm:p-7 space-y-4 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Your Name *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Your name"
+                        value={formState.name}
+                        onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Your Email *</label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="username@iiserb.ac.in"
+                        value={formState.email}
+                        onChange={(e) => setFormState({ ...formState, email: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Batch / Department</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 2022 Batch, Physics"
+                        value={formState.batchOrAffiliation}
+                        onChange={(e) => setFormState({ ...formState, batchOrAffiliation: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
+                  </div>
 
-                <div>
-                  <label className={cx('block mb-1 font-semibold', mutedText)}>Abstract / What is the talk about? *</label>
-                  <textarea
-                    required
-                    rows={4}
-                    placeholder="Write a short summary of what you want to cover so people know what to expect."
-                    value={formState.abstract}
-                    onChange={(e) => setFormState({ ...formState, abstract: e.target.value })}
-                    className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                  />
-                </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Talk Title *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Title of your talk"
+                        value={formState.title}
+                        onChange={(e) => setFormState({ ...formState, title: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Subject Area *</label>
+                      <select
+                        value={formState.department}
+                        onChange={(e) => setFormState({ ...formState, department: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      >
+                        <option value="Physics">Physics</option>
+                        <option value="Mathematics">Mathematics</option>
+                        <option value="Chemistry">Chemistry</option>
+                        <option value="Biology">Biology</option>
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Economics & Social Sciences">Economics &amp; Social Sciences</option>
+                        <option value="Interdisciplinary">Interdisciplinary / Other</option>
+                      </select>
+                    </div>
+                  </div>
 
-                <div>
-                  <label className={cx('block mb-1 font-semibold', mutedText)}>Background Needed (if any)</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. None, or basic linear algebra"
-                    value={formState.prerequisites}
-                    onChange={(e) => setFormState({ ...formState, prerequisites: e.target.value })}
-                    className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Preferred Date</label>
-                    <input
-                      type="date"
-                      value={formState.preferredDate}
-                      onChange={(e) => setFormState({ ...formState, preferredDate: e.target.value })}
+                    <div className="flex items-center justify-between mb-1">
+                      <label className={cx('font-semibold', mutedText)}>Abstract *</label>
+                      <span className={cx('text-[10px]', mutedText)}>{formState.abstract.length} chars</span>
+                    </div>
+                    <textarea
+                      required
+                      rows={4}
+                      placeholder="Write a short summary of what you want to cover so people know what to expect."
+                      value={formState.abstract}
+                      onChange={(e) => setFormState({ ...formState, abstract: e.target.value })}
                       className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
                     />
                   </div>
 
-                  <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Keywords (comma-separated)</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Graph Theory, Probability"
-                      value={formState.tags}
-                      onChange={(e) => setFormState({ ...formState, tags: e.target.value })}
-                      className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Background Needed</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. None, or linear algebra"
+                        value={formState.prerequisites}
+                        onChange={(e) => setFormState({ ...formState, prerequisites: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Preferred Date</label>
+                      <input
+                        type="date"
+                        value={formState.preferredDate}
+                        onChange={(e) => setFormState({ ...formState, preferredDate: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Keywords</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Graph Theory"
+                        value={formState.tags}
+                        onChange={(e) => setFormState({ ...formState, tags: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <div
-                  className={cx(
-                    'p-3 rounded border text-[11px]',
-                    isDark
-                      ? 'bg-[#040906] border-[#193827] text-[#c9e3d3]'
-                      : 'bg-[#edf2ec] border-[#b8ccb9] text-[#24382c]'
-                  )}
-                >
-                  <span className={cx('font-bold', accentText)}>Subject Line Preview: </span>
-                  <span>
-                    [Submission #OB-2026-XXXX] OpenBoard Talk Proposal:{' '}
-                    {formState.title.trim() ? formState.title.trim() : '<Your Talk Title>'}
-                  </span>
-                </div>
+                  <div className={cx('p-3 rounded border text-[11px]', isDark ? 'bg-[#040906] border-[#193827] text-[#c9e3d3]' : 'bg-[#edf2ec] border-[#b8ccb9] text-[#24382c]')}>
+                    <span className={cx('font-bold', accentText)}>Subject Preview: </span>
+                    <span>[Submission #OB-2026-XXXX] OpenBoard Talk Proposal: {formState.title.trim() || '<Your Talk Title>'}</span>
+                  </div>
 
-                <button
-                  type="submit"
-                  className={cx(
-                    'w-full py-3.5 rounded text-xs font-bold tracking-wider transition-all flex items-center justify-center gap-2',
-                    primaryBtn
-                  )}
-                >
-                  <span>&gt; DRAFT SUBMISSION EMAIL TO OPENBOARDINITIATIVE@GMAIL.COM</span>
-                </button>
-              </form>
+                  <button type="submit" className={cx('w-full py-3.5 rounded text-xs font-bold tracking-wider transition-all', primaryBtn)}>
+                    &gt; DRAFT SUBMISSION EMAIL TO {OPENBOARD_EMAIL.toUpperCase()}
+                  </button>
+                </form>
+              </TerminalWindow>
             )}
           </div>
         )}
@@ -3005,7 +3138,7 @@ export default function App() {
         {/* VIEW 6: CONTACT & SUGGESTIONS                         */}
         {/* ----------------------------------------------------- */}
         {activeTab === 'contact' && (
-          <div className="max-w-3xl mx-auto space-y-8">
+          <div className="max-w-3xl mx-auto space-y-6 sm:space-y-8">
             <div className="text-left">
               <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>
                 06 // CONTACT &amp; SUGGESTIONS
@@ -3014,14 +3147,13 @@ export default function App() {
                 Get in Touch or Send a Suggestion
               </h2>
               <p className={cx('text-xs sm:text-sm mt-1 leading-relaxed', bodyText)}>
-                Want to suggest a topic, recommend a speaker, or ask a question? Fill out the form below and it will
-                draft an email to <span className={cx('font-bold', accentText)}>{OPENBOARD_EMAIL}</span> with all your
-                details filled in so you can review and send it.
+                Want to suggest a topic, recommend a speaker, or ask a question? Fill out the form below to draft an
+                email to <span className={cx('font-bold', accentText)}>{OPENBOARD_EMAIL}</span>.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div data-pet-card="true" className={cx('p-6 rounded-lg border space-y-2', cardSurface)}>
+              <div data-pet-card="true" className={cx('p-5 rounded-lg border space-y-2', cardSurface)}>
                 <div className={cx('text-xs font-bold', accentText)}># VENUE</div>
                 <h4 className="font-bold text-sm">Lecture Hall Complex (LHC)</h4>
                 <p className={cx('text-xs leading-relaxed', mutedText)}>
@@ -3031,7 +3163,7 @@ export default function App() {
                 </p>
               </div>
 
-              <div data-pet-card="true" className={cx('p-6 rounded-lg border space-y-2', cardSurface)}>
+              <div data-pet-card="true" className={cx('p-5 rounded-lg border space-y-2', cardSurface)}>
                 <div className={cx('text-xs font-bold', keywordText)}># EMAILS</div>
                 <div className={cx('text-xs space-y-1.5', bodyText)}>
                   <div>
@@ -3057,286 +3189,175 @@ export default function App() {
             </div>
 
             {suggestionStatus === 'drafted' ? (
-              <div
-                className={cx(
-                  'p-6 sm:p-8 rounded-lg border space-y-6 shadow-2xl',
-                  isDark ? 'bg-[#07100b]/95 border-[#fbbf24]' : 'bg-[#fafcf8] border-[#b45309]'
-                )}
+              <TerminalWindow
+                title={`suggestion_draft_${lastSuggestionSerial}.eml`}
+                rightLabel="Ready to Send"
+                isDark={isDark}
+                cardSurface={cardSurface}
+                mutedText={mutedText}
+                accentText={accentText}
               >
-                <div
-                  className={cx(
-                    'flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4',
-                    isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={cx(
-                        'w-10 h-10 rounded flex items-center justify-center text-sm font-bold border',
-                        isDark
-                          ? 'bg-[#fbbf24]/15 text-[#fbbf24] border-[#fbbf24]'
-                          : 'bg-[#b45309]/10 text-[#b45309] border-[#b45309]'
-                      )}
+                <div className="p-5 sm:p-8 space-y-5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <a href={suggestionDraft.mailtoUrl} onClick={playClick} className={cx('px-4 py-2.5 rounded text-xs font-bold', primaryBtn)}>
+                      [OPEN MAIL APP]
+                    </a>
+                    <a
+                      href={suggestionDraft.gmailUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={playClick}
+                      className={cx('px-4 py-2.5 rounded text-xs font-bold', secondaryBtn)}
                     >
-                      OK
-                    </div>
-                    <div>
-                      <div
-                        className={cx(
-                          'inline-block px-2 py-0.5 rounded border text-[10px] font-bold',
-                          isDark
-                            ? 'bg-[#fbbf24]/12 border-[#fbbf24] text-[#fbbf24]'
-                            : 'bg-[#b45309]/10 border-[#b45309] text-[#b45309]'
-                        )}
-                      >
-                        SUGGESTION #{lastSuggestionSerial}
-                      </div>
-                      <h3 className="text-base sm:text-lg font-bold mt-1">
-                        SUGGESTION DRAFT READY TO REVIEW &amp; SEND
-                      </h3>
-                    </div>
+                      [OPEN GMAIL WEB -&gt;]
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyText(`Subject: ${suggestionDraft.subject}\n\n${suggestionDraft.body}`, setCopiedSuggestion)}
+                      className={cx('px-4 py-2.5 rounded text-xs font-bold', neutralBtn)}
+                    >
+                      {copiedSuggestion ? '[COPIED]' : '[COPY DRAFT]'}
+                    </button>
+                  </div>
+
+                  <div className={cx('rounded border p-4 space-y-2 text-xs', isDark ? 'bg-[#040906] border-[#193827]' : 'bg-[#edf2ec] border-[#b8ccb9]')}>
+                    <div className={cx('text-[11px] font-bold', keywordText)}>{suggestionDraft.subject}</div>
+                    <pre className={cx('whitespace-pre-wrap text-[11px] leading-relaxed max-h-60 overflow-y-auto', bodyText)}>
+                      {suggestionDraft.body}
+                    </pre>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <button type="button" onClick={() => { playClick(); setSuggestionStatus('idle'); }} className={cx('px-4 py-2 rounded text-xs font-bold', neutralBtn)}>
+                      &lt;- Edit Suggestion
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setSuggestionStatus('idle');
+                        setSuggestionState({
+                          name: '',
+                          email: '',
+                          affiliation: '',
+                          category: 'Topic / Speaker Suggestion',
+                          topic: '',
+                          details: '',
+                        });
+                      }}
+                      className={cx('px-4 py-2 rounded text-xs font-bold', secondaryBtn)}
+                    >
+                      Write Another
+                    </button>
                   </div>
                 </div>
-
-                <p className={cx('text-xs leading-relaxed', bodyText)}>
-                  Your message regarding <strong>"{suggestionState.topic}"</strong> is drafted for{' '}
-                  <span className={cx('font-bold', accentText)}>{OPENBOARD_EMAIL}</span>. Pick your preferred mail
-                  option below to review and send it:
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <a
-                    href={suggestionDraft.mailtoUrl}
-                    onClick={playClick}
-                    className={cx(
-                      'px-4 py-2.5 rounded text-xs font-bold transition-all flex items-center gap-2',
-                      primaryBtn
-                    )}
-                  >
-                    <span>[OPEN IN MAIL APP &amp; SEND]</span>
-                  </a>
-
-                  <a
-                    href={suggestionDraft.gmailUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={playClick}
-                    className={cx(
-                      'px-4 py-2.5 rounded text-xs font-bold transition-all flex items-center gap-2',
-                      secondaryBtn
-                    )}
-                  >
-                    <span>[OPEN IN GMAIL WEB -&gt;]</span>
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleCopyText(
-                        `Subject: ${suggestionDraft.subject}\n\n${suggestionDraft.body}`,
-                        setCopiedSuggestion
-                      )
-                    }
-                    className={cx('px-4 py-2.5 rounded text-xs font-bold transition-all', neutralBtn)}
-                  >
-                    {copiedSuggestion ? '[COPIED DRAFT]' : '[COPY DRAFT TEXT]'}
-                  </button>
-                </div>
-
-                <div
-                  className={cx(
-                    'rounded border p-4 space-y-3 text-xs',
-                    isDark ? 'bg-[#040906] border-[#193827]' : 'bg-[#edf2ec] border-[#b8ccb9]'
-                  )}
-                >
-                  <div className={cx('text-[10px] uppercase tracking-wider font-bold', keywordText)}>
-                    # DRAFTED SUGGESTION PREVIEW
-                  </div>
-                  <div
-                    className={cx(
-                      'space-y-1 border-b pb-2.5 text-[11px]',
-                      isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
-                    )}
-                  >
-                    <div>
-                      <span className={mutedText}>To: </span>
-                      <span className={cx('font-bold', accentText)}>{OPENBOARD_EMAIL}</span>
-                    </div>
-                    <div>
-                      <span className={mutedText}>Subject: </span>
-                      <span className={cx('font-bold', keywordText)}>{suggestionDraft.subject}</span>
-                    </div>
-                  </div>
-                  <pre className={cx('whitespace-pre-wrap text-[11px] leading-relaxed max-h-64 overflow-y-auto', bodyText)}>
-                    {suggestionDraft.body}
-                  </pre>
-                </div>
-
-                <div
-                  className={cx(
-                    'pt-3 flex flex-wrap items-center justify-between gap-3 border-t',
-                    isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      setSuggestionStatus('idle');
-                    }}
-                    className={cx('px-4 py-2 rounded text-xs font-bold transition-all', neutralBtn)}
-                  >
-                    &lt;- Edit Suggestion
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      setSuggestionStatus('idle');
-                      setSuggestionState({
-                        name: '',
-                        email: '',
-                        affiliation: '',
-                        category: 'Topic / Speaker Suggestion',
-                        topic: '',
-                        details: '',
-                      });
-                    }}
-                    className={cx('px-4 py-2 rounded text-xs font-bold transition-all', secondaryBtn)}
-                  >
-                    Write Another Suggestion
-                  </button>
-                </div>
-              </div>
+              </TerminalWindow>
             ) : (
-              <form
-                onSubmit={handleSubmitSuggestion}
-                className={cx('p-6 sm:p-8 rounded-lg border space-y-4 text-xs', cardSurface)}
+              <TerminalWindow
+                title="send_suggestion.py"
+                rightLabel="mailto + Gmail Web"
+                isDark={isDark}
+                cardSurface={cardSurface}
+                mutedText={mutedText}
+                accentText={accentText}
               >
-                <div
-                  className={cx(
-                    'flex flex-wrap items-center justify-between gap-2 border-b pb-3 text-[11px]',
-                    isDark ? 'border-[#193827] text-[#7b9a87]' : 'border-[#c5d7ca] text-[#4c6355]'
-                  )}
-                >
-                  <span>&gt; to = "{OPENBOARD_EMAIL}"</span>
-                  <span className={cx('font-bold', keywordText)}>[FILL FORM -&gt; REVIEW &amp; SEND EMAIL]</span>
-                </div>
+                <form onSubmit={handleSubmitSuggestion} className="p-5 sm:p-7 space-y-4 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Your Name *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Your name"
+                        value={suggestionState.name}
+                        onChange={(e) => setSuggestionState({ ...suggestionState, name: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Your Email *</label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="username@iiserb.ac.in"
+                        value={suggestionState.email}
+                        onChange={(e) => setSuggestionState({ ...suggestionState, email: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Batch / Department</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 2023 Batch"
+                        value={suggestionState.affiliation}
+                        onChange={(e) => setSuggestionState({ ...suggestionState, affiliation: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
+                  </div>
 
-                <h3 className="text-base sm:text-lg font-bold tracking-tight pt-1">
-                  Suggestion &amp; Feedback Form
-                </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Category *</label>
+                      <select
+                        value={suggestionState.category}
+                        onChange={(e) => setSuggestionState({ ...suggestionState, category: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      >
+                        <option value="Topic / Speaker Suggestion">Topic / Speaker Suggestion</option>
+                        <option value="Session Format & Timing">Session Format &amp; Timing</option>
+                        <option value="Website / Slides Archive">Website / Slides Archive</option>
+                        <option value="General Question / Other">General Question / Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={cx('block mb-1 font-semibold', mutedText)}>Subject / Topic *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Short summary of your suggestion"
+                        value={suggestionState.topic}
+                        onChange={(e) => setSuggestionState({ ...suggestionState, topic: e.target.value })}
+                        className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
+                      />
+                    </div>
+                  </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Your Name *</label>
-                    <input
-                      type="text"
+                    <div className="flex items-center justify-between mb-1">
+                      <label className={cx('font-semibold', mutedText)}>Details / Message *</label>
+                      <span className={cx('text-[10px]', mutedText)}>{suggestionState.details.length} chars</span>
+                    </div>
+                    <textarea
                       required
-                      placeholder="Your name"
-                      value={suggestionState.name}
-                      onChange={(e) => setSuggestionState({ ...suggestionState, name: e.target.value })}
+                      rows={4}
+                      placeholder="Write your suggestion, topic request, or question here..."
+                      value={suggestionState.details}
+                      onChange={(e) => setSuggestionState({ ...suggestionState, details: e.target.value })}
                       className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
                     />
                   </div>
 
-                  <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Your Email *</label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="username@iiserb.ac.in"
-                      value={suggestionState.email}
-                      onChange={(e) => setSuggestionState({ ...suggestionState, email: e.target.value })}
-                      className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                    />
+                  <div className={cx('p-3 rounded border text-[11px]', isDark ? 'bg-[#040906] border-[#193827] text-[#c9e3d3]' : 'bg-[#edf2ec] border-[#b8ccb9] text-[#24382c]')}>
+                    <span className={cx('font-bold', keywordText)}>Subject Preview: </span>
+                    <span>
+                      [Suggestion #OB-SUG-2026-XXXX] OpenBoard ({suggestionState.category}): {suggestionState.topic.trim() || '<Your Subject>'}
+                    </span>
                   </div>
 
-                  <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Batch / Department</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 2023 Batch"
-                      value={suggestionState.affiliation}
-                      onChange={(e) => setSuggestionState({ ...suggestionState, affiliation: e.target.value })}
-                      className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Category *</label>
-                    <select
-                      value={suggestionState.category}
-                      onChange={(e) => setSuggestionState({ ...suggestionState, category: e.target.value })}
-                      className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                    >
-                      <option value="Topic / Speaker Suggestion">Topic / Speaker Suggestion</option>
-                      <option value="Session Format & Timing">Session Format &amp; Timing</option>
-                      <option value="Website / Slides Archive">Website / Slides Archive</option>
-                      <option value="General Question / Other">General Question / Other</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className={cx('block mb-1 font-semibold', mutedText)}>Subject / Topic *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Short summary of your suggestion"
-                      value={suggestionState.topic}
-                      onChange={(e) => setSuggestionState({ ...suggestionState, topic: e.target.value })}
-                      className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className={cx('block mb-1 font-semibold', mutedText)}>Details / Message *</label>
-                  <textarea
-                    required
-                    rows={4}
-                    placeholder="Write your suggestion, topic request, or question here..."
-                    value={suggestionState.details}
-                    onChange={(e) => setSuggestionState({ ...suggestionState, details: e.target.value })}
-                    className={cx('w-full px-3.5 py-2.5 rounded border outline-none text-xs', inputSurface)}
-                  />
-                </div>
-
-                <div
-                  className={cx(
-                    'p-3 rounded border text-[11px]',
-                    isDark
-                      ? 'bg-[#040906] border-[#193827] text-[#c9e3d3]'
-                      : 'bg-[#edf2ec] border-[#b8ccb9] text-[#24382c]'
-                  )}
-                >
-                  <span className={cx('font-bold', keywordText)}>Subject Line Preview: </span>
-                  <span>
-                    [Suggestion #OB-SUG-2026-XXXX] OpenBoard ({suggestionState.category}):{' '}
-                    {suggestionState.topic.trim() ? suggestionState.topic.trim() : '<Your Subject>'}
-                  </span>
-                </div>
-
-                <button
-                  type="submit"
-                  className={cx(
-                    'w-full py-3.5 rounded text-xs font-bold tracking-wider transition-all flex items-center justify-center gap-2',
-                    secondaryBtn
-                  )}
-                >
-                  <span>&gt; DRAFT SUGGESTION EMAIL TO OPENBOARDINITIATIVE@GMAIL.COM</span>
-                </button>
-              </form>
+                  <button type="submit" className={cx('w-full py-3.5 rounded text-xs font-bold tracking-wider transition-all', secondaryBtn)}>
+                    &gt; DRAFT SUGGESTION EMAIL TO {OPENBOARD_EMAIL.toUpperCase()}
+                  </button>
+                </form>
+              </TerminalWindow>
             )}
           </div>
         )}
       </main>
 
       {/* ========================================================= */}
-      {/* MODAL: TALK DETAILS & ABSTRACT VIEWER                     */}
+      {/* MODAL: TALK DETAILS & ABSTRACT VIEWER (WITH PREV / NEXT)  */}
       {/* ========================================================= */}
       {activeModalTalk && (
         <div
@@ -3344,38 +3365,41 @@ export default function App() {
             playClick();
             setActiveModalTalk(null);
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
         >
           <div
             data-pet-card="true"
             onClick={(e) => e.stopPropagation()}
             className={cx(
-              'terminal-panel max-w-2xl w-full max-h-[90vh] overflow-y-auto rounded-lg border p-6 sm:p-8 shadow-2xl relative',
-              isDark
-                ? 'bg-[#07100b]/96 border-[#00ff66] text-[#e6f7ec]'
-                : 'bg-[#fafcf8]/96 border-[#0d6e45] text-[#102218]'
+              'terminal-panel max-w-2xl w-full max-h-[90vh] overflow-y-auto rounded-lg border p-5 sm:p-8 shadow-2xl relative',
+              isDark ? 'bg-[#07100b]/96 border-[#00ff66] text-[#e6f7ec]' : 'bg-[#fafcf8]/96 border-[#0d6e45] text-[#102218]'
             )}
           >
-            <button
-              onClick={() => {
-                playClick();
-                setActiveModalTalk(null);
-              }}
-              className={cx(
-                'absolute top-5 right-5 px-2.5 py-1 rounded text-xs font-bold transition-all',
-                neutralBtn
-              )}
-            >
-              [X]
-            </button>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-1.5">
+                <button onClick={() => stepModalTalk(-1)} className={cx('px-2.5 py-1 rounded text-xs font-bold', neutralBtn)}>
+                  &lt;- PREV
+                </button>
+                <button onClick={() => stepModalTalk(1)} className={cx('px-2.5 py-1 rounded text-xs font-bold', neutralBtn)}>
+                  NEXT -&gt;
+                </button>
+              </div>
+              <button
+                onClick={() => {
+                  playClick();
+                  setActiveModalTalk(null);
+                }}
+                className={cx('px-2.5 py-1 rounded text-xs font-bold', neutralBtn)}
+              >
+                [X]
+              </button>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2 mb-2 text-xs">
               <span
                 className={cx(
                   'px-2 py-0.5 rounded font-bold border',
-                  isDark
-                    ? 'bg-[#00ff66]/12 text-[#00ff66] border-[#00ff66]'
-                    : 'bg-[#0d6e45]/10 text-[#0d6e45] border-[#0d6e45]'
+                  isDark ? 'bg-[#00ff66]/12 text-[#00ff66] border-[#00ff66]' : 'bg-[#0d6e45]/10 text-[#0d6e45] border-[#0d6e45]'
                 )}
               >
                 TALK #{activeModalTalk.number}
@@ -3392,9 +3416,7 @@ export default function App() {
             <div className={cx('my-5 border-t', isDark ? 'border-[#193827]' : 'border-[#c5d7ca]')} />
 
             <div>
-              <h4 className={cx('text-[11px] uppercase tracking-wider mb-1.5 font-bold', mutedText)}>
-                # Abstract
-              </h4>
+              <h4 className={cx('text-[11px] uppercase tracking-wider mb-1.5 font-bold', mutedText)}># Abstract</h4>
               <p className={cx('text-xs leading-relaxed', bodyText)}>{activeModalTalk.abstract}</p>
             </div>
 
@@ -3406,9 +3428,7 @@ export default function App() {
                     key={t}
                     className={cx(
                       'px-2 py-0.5 rounded text-[11px] border',
-                      isDark
-                        ? 'bg-[#0b1912] text-[#a7c9b5] border-[#1f422f]'
-                        : 'bg-[#e6efe8] text-[#24382c] border-[#b8ccb9]'
+                      isDark ? 'bg-[#0b1912] text-[#a7c9b5] border-[#1f422f]' : 'bg-[#e6efe8] text-[#24382c] border-[#b8ccb9]'
                     )}
                   >
                     #{t}
@@ -3417,22 +3437,14 @@ export default function App() {
               </div>
             </div>
 
-            <div
-              className={cx(
-                'mt-7 pt-4 border-t flex flex-wrap items-center justify-between gap-3',
-                isDark ? 'border-[#193827]' : 'border-[#c5d7ca]'
-              )}
-            >
+            <div className={cx('mt-6 pt-4 border-t flex flex-wrap items-center justify-between gap-3', isDark ? 'border-[#193827]' : 'border-[#c5d7ca]')}>
               {activeModalTalk.slidesUrl && (
                 <a
                   href={activeModalTalk.slidesUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={playClick}
-                  className={cx(
-                    'px-4 py-2 rounded text-xs font-bold transition-all flex items-center gap-1.5',
-                    primaryBtn
-                  )}
+                  className={cx('px-4 py-2 rounded text-xs font-bold transition-all', primaryBtn)}
                 >
                   [DOWNLOAD SLIDES: {activeModalTalk.slidesName}]
                 </a>
@@ -3461,7 +3473,7 @@ export default function App() {
             playClick();
             setActiveLightboxImg(null);
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-md"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -3480,11 +3492,7 @@ export default function App() {
               [X]
             </button>
             <div className="max-h-[75vh] w-full flex items-center justify-center overflow-hidden rounded bg-black">
-              <img
-                src={activeLightboxImg.src}
-                alt={activeLightboxImg.title}
-                className="max-h-[75vh] w-auto object-contain"
-              />
+              <img src={activeLightboxImg.src} alt={activeLightboxImg.title} className="max-h-[75vh] w-auto object-contain" />
             </div>
             <div className="p-3 flex items-center justify-between gap-3 text-xs">
               <div>
@@ -3509,12 +3517,12 @@ export default function App() {
       {/* ========================================================= */}
       <footer
         className={cx(
-          'relative z-10 mt-20 border-t py-7 px-4 sm:px-6 transition-colors text-xs backdrop-blur-md',
+          'relative z-10 mt-16 border-t py-7 px-4 sm:px-6 transition-colors text-xs backdrop-blur-md',
           isDark ? 'border-[#193827] bg-[#040806]/90' : 'border-[#c5d7ca] bg-[#e9f0ea]/90'
         )}
       >
         <div className={cx('max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4', mutedText)}>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <span className={cx('font-bold', isDark ? 'text-[#e6f7ec]' : 'text-[#102218]')}>open_board</span>
             <span>|</span>
             <span>IISER Bhopal Student Seminar Series</span>
@@ -3522,7 +3530,7 @@ export default function App() {
             <span className={cx('font-bold', accentText)}>{OPENBOARD_EMAIL}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button onClick={() => handleNavClick('home')} className={cx('px-2.5 py-1 rounded transition-all', neutralBtn)}>
               Home
             </button>
