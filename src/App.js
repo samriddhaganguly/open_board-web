@@ -34,7 +34,7 @@ const useSoundEffects = (isMuted) => {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(587.33, now);
       osc.frequency.exponentialRampToValueAtTime(880, now + 0.045);
-      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.setValueAtTime(0.09, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -55,7 +55,7 @@ const useSoundEffects = (isMuted) => {
         const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now + idx * 0.065);
-        gain.gain.setValueAtTime(0.12, now + idx * 0.065);
+        gain.gain.setValueAtTime(0.11, now + idx * 0.065);
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.28);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -76,7 +76,7 @@ const useSoundEffects = (isMuted) => {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(1046.5, now);
       osc.frequency.exponentialRampToValueAtTime(1318.5, now + 0.09);
-      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.setValueAtTime(0.1, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -89,7 +89,137 @@ const useSoundEffects = (isMuted) => {
 };
 
 // =========================================================
-// 2. RESPONSIVE ASCII HACKER FIELD + 3D WIREFRAME BACKGROUND
+// 2. KINETIC UI PRIMITIVES (SCRAMBLE TEXT, SPOTLIGHT CARD, ASCII WAVE)
+// =========================================================
+const CIPHER_CHARS = '01/_-+*#%=<>[]{}';
+
+const ScrambleText = ({ text, className = '', triggerOnHover = true }) => {
+  const [display, setDisplay] = useState(text);
+  const frameRef = useRef(null);
+
+  const runScramble = useCallback(() => {
+    if (frameRef.current) cancelAnimationFrame(frameRef.current);
+    let iteration = 0;
+    const total = text.length;
+
+    const step = () => {
+      setDisplay(
+        text
+          .split('')
+          .map((char, idx) => {
+            if (char === ' ') return ' ';
+            if (idx < iteration) return text[idx];
+            return CIPHER_CHARS[Math.floor(Math.random() * CIPHER_CHARS.length)];
+          })
+          .join('')
+      );
+      iteration += Math.max(0.45, total / 24);
+      if (iteration < total + 1) {
+        frameRef.current = requestAnimationFrame(step);
+      } else {
+        setDisplay(text);
+      }
+    };
+    frameRef.current = requestAnimationFrame(step);
+  }, [text]);
+
+  useEffect(() => {
+    runScramble();
+    return () => {
+      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+    };
+  }, [runScramble]);
+
+  return (
+    <span
+      onMouseEnter={triggerOnHover ? runScramble : undefined}
+      className={className}
+    >
+      {display}
+    </span>
+  );
+};
+
+// Mouse-tracking radial spotlight card (zero React re-renders on mousemove)
+const SpotlightCard = ({ isDark, className = '', children, onClick, onMouseEnter, onMouseLeave }) => {
+  const cardRef = useRef(null);
+
+  const handleMouseMove = (e) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      data-pet-card="true"
+      onMouseMove={handleMouseMove}
+      onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      className={cx('spotlight-card relative', isDark ? 'spotlight-dark' : 'spotlight-light', className)}
+    >
+      {children}
+    </div>
+  );
+};
+
+// Interactive ASCII Sine / Interference Oscilloscope Strip
+const AsciiWaveStrip = ({ isDark, accentText, mutedText }) => {
+  const [frame, setFrame] = useState(0);
+  const [freq, setFreq] = useState(0.24);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setFrame((f) => f + 1);
+    }, 95);
+    return () => clearInterval(id);
+  }, []);
+
+  const waveLine = useMemo(() => {
+    const width = 54;
+    const glyphs = ' .:-=+*#%@';
+    let out = '';
+    for (let i = 0; i < width; i++) {
+      const v =
+        (Math.sin(i * freq + frame * 0.28) +
+          Math.cos(i * (freq * 0.55) - frame * 0.16)) *
+          0.25 +
+        0.5;
+      const idx = Math.max(0, Math.min(glyphs.length - 1, Math.floor(v * glyphs.length)));
+      out += glyphs[idx];
+    }
+    return out;
+  }, [frame, freq]);
+
+  return (
+    <div
+      onMouseMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const ratio = (e.clientX - rect.left) / Math.max(1, rect.width);
+        setFreq(0.14 + ratio * 0.28);
+      }}
+      className={cx(
+        'w-full px-3.5 py-2 rounded-md border flex items-center justify-between gap-3 text-[11px] overflow-hidden select-none transition-colors',
+        isDark
+          ? 'bg-[#050c08]/95 border-[#193827] hover:border-[#00ff66]/70'
+          : 'bg-[#f4f8f4]/95 border-[#bdd1c3] hover:border-[#0d6e45]/70'
+      )}
+    >
+      <span className={cx('font-bold flex-shrink-0', mutedText)}>WAVE://</span>
+      <span className={cx('tracking-[0.14em] truncate font-bold', accentText)}>{waveLine}</span>
+      <span className={cx('text-[10px] flex-shrink-0 hidden sm:inline', mutedText)}>
+        k={freq.toFixed(2)}
+      </span>
+    </div>
+  );
+};
+
+// =========================================================
+// 3. RESPONSIVE ASCII HACKER FIELD + 3D WIREFRAME BACKGROUND
 // =========================================================
 const BackgroundAnimation = ({ theme }) => {
   const asciiCanvasRef = useRef(null);
@@ -180,7 +310,7 @@ const BackgroundAnimation = ({ theme }) => {
 
       for (let r = ripplesRef.current.length - 1; r >= 0; r--) {
         const rp = ripplesRef.current[r];
-        rp.radius += 7.2;
+        rp.radius += 7.4;
         rp.alpha = Math.max(0, 1 - rp.radius / rp.maxRadius);
         if (rp.alpha <= 0.01) ripplesRef.current.splice(r, 1);
       }
@@ -378,7 +508,7 @@ const BackgroundAnimation = ({ theme }) => {
 };
 
 // =========================================================
-// 3. PIXEL ANIMAL CURSOR (DESKTOP ONLY)
+// 4. PIXEL ANIMAL CURSOR (DESKTOP ONLY)
 // =========================================================
 const MASCOT_SPECIES = {
   home: { key: 'home', species: 'Pixel Cat', darkColor: '#00ff66', lightColor: '#0d6e45', accent: '#fbbf24', ears: 'cat' },
@@ -628,7 +758,7 @@ const PixelCompanion = ({ activeTab, lockedSpeciesKey, theme, onPetSound, petSig
 };
 
 // =========================================================
-// 4. ARCHIVAL TALKS DATA (13 TALKS)
+// 5. ARCHIVAL TALKS DATA (13 TALKS)
 // =========================================================
 const TALKS_DATA = [
   {
@@ -829,7 +959,7 @@ const TALKS_DATA = [
 ];
 
 // =========================================================
-// 5. COORDINATORS & PAST SPEAKERS DIRECTORY
+// 6. COORDINATORS & GALLERY DATA
 // =========================================================
 const COORDINATORS = [
   {
@@ -854,9 +984,6 @@ const COORDINATORS = [
   },
 ];
 
-// =========================================================
-// 6. GALLERY DATA (ALL MEDIA FROM PUBLIC/)
-// =========================================================
 const GALLERY_ITEMS = [
   { src: '/photo1.jpeg', title: 'OpenBoard Session', caption: 'Board work and discussion during an evening talk', category: 'Talks' },
   { src: '/photo2.jpeg', title: 'Audience Q&A', caption: 'Students from different batches asking questions', category: 'Audience' },
@@ -891,13 +1018,13 @@ const GALLERY_ITEMS = [
 ];
 
 // =========================================================
-// 7. ARCHITECTURAL LAB TERMINAL WINDOW (BRICELAB INSPIRED)
+// 7. ARCHITECTURAL LAB WINDOW WITH SPOTLIGHT & RETICLES
 // =========================================================
-const LabWindow = ({ title, rightLabel, isDark, cardSurface, mutedText, accentText, children, className = '' }) => (
-  <div
-    data-pet-card="true"
+const LabWindow = ({ title, rightLabel, isDark, cardSurface, mutedText, children, className = '' }) => (
+  <SpotlightCard
+    isDark={isDark}
     className={cx(
-      'lab-frame group/frame relative flex flex-col rounded-md border transition-all duration-300',
+      'group/frame flex flex-col rounded-md border transition-all duration-300',
       cardSurface,
       isDark
         ? 'hover:border-[#00ff66]/75 hover:shadow-[0_0_28px_rgba(0,255,102,0.12)]'
@@ -905,11 +1032,11 @@ const LabWindow = ({ title, rightLabel, isDark, cardSurface, mutedText, accentTe
       className
     )}
   >
-    {/* Corner Reticle Accents */}
-    <span className={cx('pointer-events-none absolute -top-px -left-px w-2.5 h-2.5 border-t-2 border-l-2 transition-colors duration-300 z-10', isDark ? 'border-[#00ff66]/40 group-hover/frame:border-[#00ff66]' : 'border-[#0d6e45]/40 group-hover/frame:border-[#0d6e45]')} />
-    <span className={cx('pointer-events-none absolute -top-px -right-px w-2.5 h-2.5 border-t-2 border-r-2 transition-colors duration-300 z-10', isDark ? 'border-[#00ff66]/40 group-hover/frame:border-[#00ff66]' : 'border-[#0d6e45]/40 group-hover/frame:border-[#0d6e45]')} />
-    <span className={cx('pointer-events-none absolute -bottom-px -left-px w-2.5 h-2.5 border-b-2 border-l-2 transition-colors duration-300 z-10', isDark ? 'border-[#00ff66]/40 group-hover/frame:border-[#00ff66]' : 'border-[#0d6e45]/40 group-hover/frame:border-[#0d6e45]')} />
-    <span className={cx('pointer-events-none absolute -bottom-px -right-px w-2.5 h-2.5 border-b-2 border-r-2 transition-colors duration-300 z-10', isDark ? 'border-[#00ff66]/40 group-hover/frame:border-[#00ff66]' : 'border-[#0d6e45]/40 group-hover/frame:border-[#0d6e45]')} />
+    {/* Precision Corner Reticles */}
+    <span className={cx('pointer-events-none absolute -top-px -left-px w-2.5 h-2.5 border-t-2 border-l-2 transition-colors duration-300 z-10', isDark ? 'border-[#00ff66]/45 group-hover/frame:border-[#00ff66]' : 'border-[#0d6e45]/45 group-hover/frame:border-[#0d6e45]')} />
+    <span className={cx('pointer-events-none absolute -top-px -right-px w-2.5 h-2.5 border-t-2 border-r-2 transition-colors duration-300 z-10', isDark ? 'border-[#00ff66]/45 group-hover/frame:border-[#00ff66]' : 'border-[#0d6e45]/45 group-hover/frame:border-[#0d6e45]')} />
+    <span className={cx('pointer-events-none absolute -bottom-px -left-px w-2.5 h-2.5 border-b-2 border-l-2 transition-colors duration-300 z-10', isDark ? 'border-[#00ff66]/45 group-hover/frame:border-[#00ff66]' : 'border-[#0d6e45]/45 group-hover/frame:border-[#0d6e45]')} />
+    <span className={cx('pointer-events-none absolute -bottom-px -right-px w-2.5 h-2.5 border-b-2 border-r-2 transition-colors duration-300 z-10', isDark ? 'border-[#00ff66]/45 group-hover/frame:border-[#00ff66]' : 'border-[#0d6e45]/45 group-hover/frame:border-[#0d6e45]')} />
 
     {/* Title Bar */}
     <div
@@ -925,9 +1052,8 @@ const LabWindow = ({ title, rightLabel, isDark, cardSurface, mutedText, accentTe
       {rightLabel && <span className={cx('flex-shrink-0 ml-2 text-[10px] tracking-wider uppercase', mutedText)}>{rightLabel}</span>}
     </div>
 
-    {/* Body (flex-1 so nothing ever gets clipped at the bottom) */}
     <div className="flex-1 flex flex-col">{children}</div>
-  </div>
+  </SpotlightCard>
 );
 
 // =========================================================
@@ -957,6 +1083,10 @@ export default function App() {
     if (typeof window !== 'undefined') return localStorage.getItem('openboard_locked_pet') || null;
     return null;
   });
+
+  // Command Palette (Cmd+K / Ctrl+K)
+  const [isCmdOpen, setIsCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState('');
 
   // Home interactive terminal tab
   const [homeTermTab, setHomeTermTab] = useState('session.py');
@@ -1097,12 +1227,16 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  const handleNavClick = (tab) => {
-    playClick();
-    setActiveTab(tab);
-    setIsMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const handleNavClick = useCallback(
+    (tab) => {
+      playClick();
+      setActiveTab(tab);
+      setIsMobileMenuOpen(false);
+      setIsCmdOpen(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [playClick]
+  );
 
   const handleToggleBookmark = (talkId, e) => {
     if (e) e.stopPropagation();
@@ -1153,12 +1287,12 @@ export default function App() {
   }, [galleryCategory]);
 
   useEffect(() => {
-    if (activeTab !== 'gallery' || !isAutoRotating || activeLightboxImg || filteredGallery.length <= 1) return;
+    if (activeTab !== 'gallery' || !isAutoRotating || activeLightboxImg || isCmdOpen || filteredGallery.length <= 1) return;
     const interval = setInterval(() => {
       setCarouselIndex((prev) => (prev + 1) % filteredGallery.length);
     }, 4200);
     return () => clearInterval(interval);
-  }, [activeTab, isAutoRotating, activeLightboxImg, filteredGallery.length]);
+  }, [activeTab, isAutoRotating, activeLightboxImg, isCmdOpen, filteredGallery.length]);
 
   const stepCarousel = useCallback(
     (delta) => {
@@ -1168,23 +1302,35 @@ export default function App() {
     [filteredGallery.length, playClick]
   );
 
-  // Keyboard shortcuts
+  // Global keyboard shortcuts (Cmd+K / Ctrl+K, Escape, Arrows)
   useEffect(() => {
     const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        playClick();
+        setIsCmdOpen((prev) => !prev);
+        setCmdQuery('');
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        setIsCmdOpen(false);
+        setActiveModalTalk(null);
+        setActiveLightboxImg(null);
+        return;
+      }
+
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
 
-      if (e.key === 'Escape') {
-        setActiveModalTalk(null);
-        setActiveLightboxImg(null);
-      } else if (activeTab === 'gallery' && !activeLightboxImg && !activeModalTalk) {
+      if (activeTab === 'gallery' && !activeLightboxImg && !activeModalTalk && !isCmdOpen) {
         if (e.key === 'ArrowRight') stepCarousel(1);
         if (e.key === 'ArrowLeft') stepCarousel(-1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, activeLightboxImg, activeModalTalk, stepCarousel]);
+  }, [activeTab, activeLightboxImg, activeModalTalk, isCmdOpen, stepCarousel, playClick]);
 
   const generateSerialNumber = (prefix = 'OB') => {
     let seq = 101;
@@ -1328,6 +1474,35 @@ export default function App() {
     setActiveModalTalk(TALKS_DATA[nextIdx]);
   };
 
+  // Command palette filtered results
+  const cmdMatches = useMemo(() => {
+    const q = cmdQuery.trim().toLowerCase();
+    const pages = [
+      { type: 'PAGE', label: '00:HOME', desc: 'Main terminal & featured talk', action: () => handleNavClick('home') },
+      { type: 'PAGE', label: '01:ABOUT', desc: 'Group overview & speaker index', action: () => handleNavClick('about') },
+      { type: 'PAGE', label: '02:ARCHIVE', desc: 'Browse all 13 talks & slides', action: () => handleNavClick('archive') },
+      { type: 'PAGE', label: '03:GALLERY', desc: 'Rotating blur session carousel', action: () => handleNavClick('gallery') },
+      { type: 'PAGE', label: '04:EVENTS', desc: 'Upcoming L-8 schedule & slots', action: () => handleNavClick('events') },
+      { type: 'PAGE', label: '05:PROPOSE', desc: 'Draft a talk proposal email', action: () => handleNavClick('submit') },
+      { type: 'PAGE', label: '06:CONTACT', desc: 'Venue & suggestion form', action: () => handleNavClick('contact') },
+      { type: 'SYS', label: 'TOGGLE_THEME', desc: 'Switch Dark / Light terminal palette', action: () => { toggleTheme(); setIsCmdOpen(false); } },
+      { type: 'SYS', label: 'TOGGLE_AUDIO', desc: 'Mute / Unmute synth clicks', action: () => { toggleMute(); setIsCmdOpen(false); } },
+    ];
+    const talkItems = TALKS_DATA.map((t) => ({
+      type: `TALK #${t.number}`,
+      label: t.title,
+      desc: `${t.speaker} | ${t.category}`,
+      action: () => {
+        playClick();
+        setActiveModalTalk(t);
+        setIsCmdOpen(false);
+      },
+    }));
+    const all = [...pages, ...talkItems];
+    if (!q) return all.slice(0, 9);
+    return all.filter((item) => item.label.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q)).slice(0, 10);
+  }, [cmdQuery, handleNavClick, playClick]);
+
   const isDark = theme === 'dark';
 
   // Palette Tokens
@@ -1337,7 +1512,6 @@ export default function App() {
   const mutedText = isDark ? 'text-[#7c9b88]' : 'text-[#4c6355]';
   const bodyText = isDark ? 'text-[#cde6d7]' : 'text-[#24382c]';
 
-  // Solid-enough surfaces so ASCII background frames the cards cleanly without clashing with text
   const cardSurface = isDark
     ? 'bg-[#060d09]/95 border-[#193827] shadow-[0_12px_32px_rgba(0,0,0,0.72)] backdrop-blur-md'
     : 'bg-[#fafcf8]/95 border-[#bdd1c3] shadow-[0_8px_24px_rgba(13,43,27,0.06)] backdrop-blur-md';
@@ -1385,7 +1559,7 @@ export default function App() {
         )}
       />
 
-      {/* Global CSS: Uniform Python Monospace Font, Smooth Transitions, Shimmer */}
+      {/* Global CSS: Uniform Python Monospace Font, Spotlight Cards, Marquee, Staggered Reveals */}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
 
@@ -1401,11 +1575,56 @@ export default function App() {
         }
 
         @keyframes pageFadeIn {
-          from { opacity: 0; transform: translateY(10px); }
+          from { opacity: 0; transform: translateY(12px); }
           to { opacity: 1; transform: translateY(0); }
         }
         .view-enter {
-          animation: pageFadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          animation: pageFadeIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Mouse-tracking Spotlight Card Effect */
+        .spotlight-card {
+          --mx: 50%;
+          --my: 50%;
+        }
+        .spotlight-dark::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          background: radial-gradient(320px circle at var(--mx) var(--my), rgba(0, 255, 102, 0.11), transparent 65%);
+          opacity: 0;
+          transition: opacity 0.3s ease;
+          pointer-events: none;
+          z-index: 1;
+        }
+        .spotlight-light::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          background: radial-gradient(300px circle at var(--mx) var(--my), rgba(13, 110, 69, 0.08), transparent 65%);
+          opacity: 0;
+          transition: opacity 0.3s ease;
+          pointer-events: none;
+          z-index: 1;
+        }
+        .spotlight-card:hover::before {
+          opacity: 1;
+        }
+
+        /* Kinetic Marquee Ticker */
+        @keyframes marqueeScroll {
+          0% { transform: translateX(0%); }
+          100% { transform: translateX(-50%); }
+        }
+        .marquee-track {
+          display: flex;
+          width: max-content;
+          animation: marqueeScroll 32s linear infinite;
+        }
+        .marquee-track:hover {
+          animation-play-state: paused;
         }
 
         @keyframes blinkCursor {
@@ -1502,7 +1721,7 @@ export default function App() {
               : 'bg-[#fafcf8]/95 border-[#b8ccb9] shadow-[0_4px_18px_rgba(13,43,27,0.06)]'
           )}
         >
-          {/* Thin Architectural Telemetry Strip (bricelab-style header strip) */}
+          {/* Thin Architectural Telemetry Strip */}
           <div
             className={cx(
               'hidden sm:flex items-center justify-between px-4 py-1 text-[10px] border-b tracking-widest uppercase',
@@ -1579,14 +1798,24 @@ export default function App() {
             <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
+                onClick={() => {
+                  playClick();
+                  setIsCmdOpen(true);
+                  setCmdQuery('');
+                }}
+                title="Open Command Palette (Ctrl+K / Cmd+K)"
+                className={cx('hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded text-[10px] font-bold transition-all', neutralBtn)}
+              >
+                <span>CMD+K</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleCycleCursorPet}
                 onMouseEnter={() => setIsHoveringPetBadge(true)}
                 onMouseLeave={() => setIsHoveringPetBadge(false)}
                 title="Hover to see species, click to cycle and lock your favorite animal across all tabs"
-                className={cx(
-                  'hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[10px] transition-all font-bold',
-                  primaryBtn
-                )}
+                className={cx('hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[10px] transition-all font-bold', primaryBtn)}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-current animate-ping" />
                 <span>
@@ -1666,17 +1895,16 @@ export default function App() {
         {/* VIEW 0: HOME                                          */}
         {/* ----------------------------------------------------- */}
         {activeTab === 'home' && (
-          <div className="space-y-12 sm:space-y-16">
+          <div className="space-y-10 sm:space-y-14">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
               {/* Left Column: Interactive Multi-Tab Python Terminal */}
-              <div className="lg:col-span-7">
+              <div className="lg:col-span-7 space-y-3">
                 <LabWindow
                   title={`open_board/${homeTermTab}`}
                   rightLabel="Python 3.12 | Interactive"
                   isDark={isDark}
                   cardSurface={cardSurface}
                   mutedText={mutedText}
-                  accentText={accentText}
                 >
                   <div
                     className={cx(
@@ -1701,7 +1929,7 @@ export default function App() {
                     ))}
                   </div>
 
-                  <div className="p-4 sm:p-6 text-xs sm:text-[13px] leading-relaxed overflow-x-auto min-h-[290px]">
+                  <div className="p-4 sm:p-6 text-xs sm:text-[13px] leading-relaxed overflow-x-auto min-h-[285px]">
                     {homeTermTab === 'session.py' && (
                       <div>
                         <p className={cx('mb-1.5', mutedText)}># Student-run weekly talks at IISER Bhopal</p>
@@ -1803,9 +2031,12 @@ export default function App() {
                     )}
                   </div>
                 </LabWindow>
+
+                {/* Live Interactive ASCII Wave Oscilloscope */}
+                <AsciiWaveStrip isDark={isDark} accentText={accentText} mutedText={mutedText} />
               </div>
 
-              {/* Right Column: Overview & Primary Actions */}
+              {/* Right Column: Kinetic Hero Typography & Actions */}
               <div className="lg:col-span-5 space-y-5 text-left">
                 <div
                   className={cx(
@@ -1821,7 +2052,7 @@ export default function App() {
 
                 <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
                   <span className={keywordText}>open_</span>
-                  <span className={accentText}>board</span>
+                  <ScrambleText text="board" className={accentText} />
                   <span className={cx('block text-base sm:text-xl font-medium mt-2', mutedText)}>
                     &gt; Student talks across departments.
                   </span>
@@ -1851,17 +2082,46 @@ export default function App() {
 
                 <div
                   className={cx(
-                    'pt-4 border-t flex items-center gap-2.5 text-xs',
+                    'pt-4 border-t flex items-center justify-between gap-2 text-xs',
                     isDark ? 'border-[#193827] text-[#7c9b88]' : 'border-[#c5d7ca] text-[#4c6355]'
                   )}
                 >
-                  <span className={accentText}>#</span>
-                  <span>Organized by Samriddha Ganguly &amp; Adeetya Choubey</span>
+                  <span># Samriddha Ganguly &amp; Adeetya Choubey</span>
+                  <span className="hidden sm:inline text-[10px] opacity-80">Press Ctrl+K</span>
                 </div>
               </div>
             </div>
 
-            {/* Interactive 4-Column Architectural Index Bar */}
+            {/* Kinetic Topics Marquee Strip */}
+            <div
+              className={cx(
+                'w-full overflow-hidden py-2.5 border-y text-[11px] font-bold tracking-widest uppercase select-none',
+                isDark ? 'border-[#193827] bg-[#050b08]/80 text-[#6e947d]' : 'border-[#c5d7ca] bg-[#e9f0ea]/80 text-[#4c6355]'
+              )}
+            >
+              <div className="marquee-track gap-8">
+                {[0, 1].map((dup) => (
+                  <div key={dup} className="flex items-center gap-8 pr-8">
+                    <span>TOPOLOGICAL_ORDER</span>
+                    <span className={accentText}>//</span>
+                    <span>PROBABILISTIC_METHOD</span>
+                    <span className={accentText}>//</span>
+                    <span>HYPERBOLIC_GEOMETRY</span>
+                    <span className={accentText}>//</span>
+                    <span>STOCHASTIC_KINETICS</span>
+                    <span className={accentText}>//</span>
+                    <span>MECHANISM_DESIGN</span>
+                    <span className={accentText}>//</span>
+                    <span>THURSTON_SPACETIMES</span>
+                    <span className={accentText}>//</span>
+                    <span>BIFURCATION_THEORY</span>
+                    <span className={accentText}>//</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Interactive 4-Column Spotlight Index Bar */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
               {[
                 { number: String(TALKS_DATA.length), label: 'PAST_TALKS', doc: 'Open slides archive', target: 'archive' },
@@ -1869,12 +2129,12 @@ export default function App() {
                 { number: '05', label: 'DISCIPLINES', doc: 'Browse speaker index', target: 'about' },
                 { number: 'L-8', label: 'VENUE_ROOM', doc: 'Check upcoming slots', target: 'events' },
               ].map((m, idx) => (
-                <button
+                <SpotlightCard
                   key={idx}
-                  data-pet-card="true"
+                  isDark={isDark}
                   onClick={() => handleNavClick(m.target)}
                   className={cx(
-                    'shimmer-sweep relative p-4 sm:p-5 rounded-md border text-left transition-all duration-300 group cursor-pointer hover:-translate-y-1',
+                    'shimmer-sweep p-4 sm:p-5 rounded-md border text-left transition-all duration-300 group cursor-pointer hover:-translate-y-1',
                     cardSurface,
                     isDark
                       ? 'hover:border-[#00ff66] hover:shadow-[0_0_24px_rgba(0,255,102,0.14)]'
@@ -1888,18 +2148,17 @@ export default function App() {
                   <div className={cx('text-2xl sm:text-3xl font-extrabold', accentText)}>{m.number}</div>
                   <div className="text-xs font-bold tracking-wider mt-1">{m.label}</div>
                   <div className={cx('text-[11px] mt-1', mutedText)}>{m.doc}</div>
-                </button>
+                </SpotlightCard>
               ))}
             </div>
 
-            {/* Featured Talk Spotlight (Full Square Poster, No Cropping) */}
+            {/* Featured Talk Spotlight (Full Square Poster) */}
             <LabWindow
               title="featured_talk.py --id=09"
               rightLabel="2025-10-09 | Physics"
               isDark={isDark}
               cardSurface={cardSurface}
               mutedText={mutedText}
-              accentText={accentText}
             >
               <div className="p-5 sm:p-8 flex flex-col md:flex-row gap-6 sm:gap-8 items-center">
                 <div
@@ -1980,7 +2239,9 @@ export default function App() {
             <div className="space-y-5">
               <div>
                 <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}># FORMAT</span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">How Sessions Run</h2>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+                  <ScrambleText text="How Sessions Run" />
+                </h2>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
@@ -2001,9 +2262,9 @@ export default function App() {
                     desc: 'Talks run for about 30 to 45 minutes in L-8 (LHC), followed by casual questions at the board. Slides and notes go up on the archive afterwards.',
                   },
                 ].map((pillar, i) => (
-                  <div
+                  <SpotlightCard
                     key={i}
-                    data-pet-card="true"
+                    isDark={isDark}
                     onClick={playClick}
                     className={cx(
                       'shimmer-sweep p-5 sm:p-6 rounded-md border transition-all duration-300 hover:-translate-y-1 cursor-pointer group',
@@ -2018,7 +2279,7 @@ export default function App() {
                       {pillar.title}
                     </h3>
                     <p className={cx('text-xs mt-2 leading-relaxed', bodyText)}>{pillar.desc}</p>
-                  </div>
+                  </SpotlightCard>
                 ))}
               </div>
             </div>
@@ -2036,7 +2297,7 @@ export default function App() {
               </span>
               <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight mt-1">
                 About <span className={keywordText}>open_</span>
-                <span className={accentText}>board</span>
+                <ScrambleText text="board" className={accentText} />
               </h2>
               <p className={cx('mt-3 text-xs sm:text-sm leading-relaxed', bodyText)}>
                 Started by students at IISER Bhopal in August 2025 as a regular evening meetup to talk about science
@@ -2051,7 +2312,6 @@ export default function App() {
               isDark={isDark}
               cardSurface={cardSurface}
               mutedText={mutedText}
-              accentText={accentText}
             >
               <div
                 className={cx(
@@ -2121,9 +2381,9 @@ export default function App() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl">
                 {COORDINATORS.map((person, idx) => (
-                  <div
+                  <SpotlightCard
                     key={idx}
-                    data-pet-card="true"
+                    isDark={isDark}
                     className={cx(
                       'p-5 sm:p-6 rounded-md border flex flex-col sm:flex-row items-center sm:items-start gap-5 transition-all duration-300 hover:-translate-y-1 group',
                       cardSurface,
@@ -2181,12 +2441,12 @@ export default function App() {
                         </button>
                       </div>
                     </div>
-                  </div>
+                  </SpotlightCard>
                 ))}
               </div>
             </div>
 
-            {/* Past Speakers: Sleek Image-Free Interactive Index List with Hover Reveal */}
+            {/* Past Speakers: Image-Free Interactive Index List */}
             <div className="space-y-5">
               <div>
                 <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}># SPEAKERS_INDEX</span>
@@ -2202,9 +2462,7 @@ export default function App() {
                 isDark={isDark}
                 cardSurface={cardSurface}
                 mutedText={mutedText}
-                accentText={accentText}
               >
-                {/* Table Column Headers (Desktop) */}
                 <div
                   className={cx(
                     'hidden md:grid grid-cols-12 gap-4 px-5 py-2.5 text-[10px] font-bold uppercase tracking-widest border-b',
@@ -2218,7 +2476,6 @@ export default function App() {
                   <div className="col-span-2 text-right">Date / Action</div>
                 </div>
 
-                {/* Interactive Rows */}
                 <div className={cx('divide-y', isDark ? 'divide-[#13291c]' : 'divide-[#d4e2d7]')}>
                   {TALKS_DATA.map((talk) => {
                     const isHovered = hoveredSpeakerId === talk.id;
@@ -2238,7 +2495,7 @@ export default function App() {
                             ? isDark
                               ? 'bg-[#0c2116] border-l-[#00ff66]'
                               : 'bg-[#e6f2ea] border-l-[#0d6e45]'
-                            : 'border-l-transparent hover:bg-transparent'
+                            : 'border-l-transparent'
                         )}
                       >
                         <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 md:gap-4 items-center">
@@ -2328,7 +2585,9 @@ export default function App() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
                 <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>02 // ARCHIVE</span>
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Past Talks &amp; Slides</h2>
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
+                  <ScrambleText text="Past Talks & Slides" />
+                </h2>
                 <p className={cx('text-xs sm:text-sm mt-1', mutedText)}>
                   All {TALKS_DATA.length} talks with full posters, downloadable slides, and abstracts.
                 </p>
@@ -2361,14 +2620,12 @@ export default function App() {
               </div>
             </div>
 
-            {/* Search & Category Query Window */}
             <LabWindow
               title={`archive_query.py --matches=${filteredTalks.length}`}
               rightLabel="Instant Filter"
               isDark={isDark}
               cardSurface={cardSurface}
               mutedText={mutedText}
-              accentText={accentText}
             >
               <div className="p-4 space-y-3">
                 <div className="relative">
@@ -2415,7 +2672,6 @@ export default function App() {
               </div>
             </LabWindow>
 
-            {/* Talk Cards Grid: Square / Full-Display Poster Frame + Separate Header Bar */}
             {filteredTalks.length === 0 ? (
               <div className={cx('p-8 rounded-md border text-center text-xs space-y-3', cardSurface)}>
                 <p className={accentText}>&gt; 0 results found for current filter.</p>
@@ -2436,22 +2692,22 @@ export default function App() {
                 {filteredTalks.map((talk) => {
                   const isBookmarked = bookmarkedIds.includes(talk.id);
                   return (
-                    <div
+                    <SpotlightCard
                       key={talk.id}
-                      data-pet-card="true"
+                      isDark={isDark}
                       onClick={() => {
                         playClick();
                         setActiveModalTalk(talk);
                       }}
                       className={cx(
-                        'group relative rounded-md border flex flex-col justify-between transition-all duration-300 cursor-pointer hover:-translate-y-1.5 overflow-hidden',
+                        'group rounded-md border flex flex-col justify-between transition-all duration-300 cursor-pointer hover:-translate-y-1.5 overflow-hidden',
                         cardSurface,
                         isDark
                           ? 'hover:border-[#00ff66] hover:shadow-[0_0_28px_rgba(0,255,102,0.16)]'
                           : 'hover:border-[#0d6e45] hover:shadow-xl'
                       )}
                     >
-                      {/* Clean Metadata Bar ABOVE Poster (Zero overlap with poster artwork) */}
+                      {/* Clean Metadata Bar ABOVE Poster */}
                       <div
                         className={cx(
                           'px-3.5 py-2 flex items-center justify-between gap-2 border-b text-[11px]',
@@ -2478,7 +2734,7 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Full Square Poster Container (Shows entire square / Instagram poster uncropped) */}
+                      {/* Full Square Poster Container */}
                       <div
                         className={cx(
                           'w-full aspect-square p-2.5 flex items-center justify-center border-b overflow-hidden',
@@ -2513,7 +2769,6 @@ export default function App() {
                           <p className={cx('text-xs mt-2.5 line-clamp-3 leading-relaxed', bodyText)}>{talk.abstract}</p>
                         </div>
 
-                        {/* Footer */}
                         <div
                           className={cx(
                             'pt-3 border-t flex items-center justify-between gap-2',
@@ -2557,7 +2812,7 @@ export default function App() {
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </SpotlightCard>
                   );
                 })}
               </div>
@@ -2566,14 +2821,16 @@ export default function App() {
         )}
 
         {/* ----------------------------------------------------- */}
-        {/* VIEW 3: GALLERY - ROTATING BLUR CAROUSEL (CLEAN HUD)  */}
+        {/* VIEW 3: GALLERY - ROTATING BLUR CAROUSEL              */}
         {/* ----------------------------------------------------- */}
         {activeTab === 'gallery' && (
           <div className="space-y-6 sm:space-y-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
                 <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>03 // PHOTOS</span>
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Sessions &amp; Board Work</h2>
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
+                  <ScrambleText text="Sessions & Board Work" />
+                </h2>
                 <p className={cx('text-xs sm:text-sm mt-1', mutedText)}>
                   Swipe, click side frames, or use arrow keys to rotate through Room L-8 session photos.
                 </p>
@@ -2604,9 +2861,8 @@ export default function App() {
               isDark={isDark}
               cardSurface={cardSurface}
               mutedText={mutedText}
-              accentText={accentText}
             >
-              {/* Carousel Stage (No arrows floating over the middle of the image!) */}
+              {/* Carousel Stage */}
               <div
                 className="relative h-[320px] sm:h-[430px] md:h-[480px] w-full flex items-center justify-center overflow-hidden select-none px-2"
                 onTouchStart={(e) => {
@@ -2615,9 +2871,7 @@ export default function App() {
                 onTouchEnd={(e) => {
                   if (touchStartXRef.current === null) return;
                   const diff = e.changedTouches[0].clientX - touchStartXRef.current;
-                  if (Math.abs(diff) > 40) {
-                    stepCarousel(diff < 0 ? 1 : -1);
-                  }
+                  if (Math.abs(diff) > 40) stepCarousel(diff < 0 ? 1 : -1);
                   touchStartXRef.current = null;
                 }}
               >
@@ -2694,7 +2948,7 @@ export default function App() {
                 })}
               </div>
 
-              {/* Dedicated Navigation Control Bar BELOW Carousel (Never overlaps image) */}
+              {/* Dedicated Control Bar Below Carousel */}
               <div
                 className={cx(
                   'px-4 py-3 border-t flex flex-wrap items-center justify-between gap-3 text-xs',
@@ -2702,18 +2956,10 @@ export default function App() {
                 )}
               >
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => stepCarousel(-1)}
-                    aria-label="Previous photo"
-                    className={cx('px-3.5 py-1.5 rounded font-bold transition-all', primaryBtn)}
-                  >
+                  <button onClick={() => stepCarousel(-1)} className={cx('px-3.5 py-1.5 rounded font-bold transition-all', primaryBtn)}>
                     &lt;- PREV
                   </button>
-                  <button
-                    onClick={() => stepCarousel(1)}
-                    aria-label="Next photo"
-                    className={cx('px-3.5 py-1.5 rounded font-bold transition-all', primaryBtn)}
-                  >
+                  <button onClick={() => stepCarousel(1)} className={cx('px-3.5 py-1.5 rounded font-bold transition-all', primaryBtn)}>
                     NEXT -&gt;
                   </button>
                 </div>
@@ -2734,7 +2980,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Interactive Filmstrip Selector */}
+              {/* Filmstrip */}
               <div
                 className={cx(
                   'p-3 border-t flex items-center gap-2 overflow-x-auto no-scrollbar',
@@ -2783,7 +3029,9 @@ export default function App() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>04 // SCHEDULE</span>
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Upcoming Talks</h2>
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
+                  <ScrambleText text="Upcoming Talks" />
+                </h2>
                 <p className={cx('text-xs sm:text-sm mt-1', mutedText)}>
                   Sessions take place in Room L-8, Lecture Hall Complex (LHC), IISER Bhopal.
                 </p>
@@ -2838,7 +3086,6 @@ export default function App() {
                     isDark={isDark}
                     cardSurface={cardSurface}
                     mutedText={mutedText}
-                    accentText={accentText}
                   >
                     <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-6">
                       <div className="space-y-3">
@@ -2924,7 +3171,9 @@ export default function App() {
           <div className="max-w-3xl mx-auto space-y-6 sm:space-y-8">
             <div className="text-left">
               <span className={cx('text-xs uppercase tracking-widest font-bold', accentText)}>05 // GIVE A TALK</span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Propose a Talk</h2>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
+                <ScrambleText text="Propose a Talk" />
+              </h2>
               <p className={cx('text-xs sm:text-sm mt-1 leading-relaxed', bodyText)}>
                 Fill out the form below. Clicking draft prepares a complete email to{' '}
                 <span className={cx('font-bold', accentText)}>{OPENBOARD_EMAIL}</span> with your{' '}
@@ -2940,7 +3189,6 @@ export default function App() {
                 isDark={isDark}
                 cardSurface={cardSurface}
                 mutedText={mutedText}
-                accentText={accentText}
               >
                 <div className="p-5 sm:p-8 space-y-5">
                   <div className="flex items-center gap-3">
@@ -3022,7 +3270,6 @@ export default function App() {
                 isDark={isDark}
                 cardSurface={cardSurface}
                 mutedText={mutedText}
-                accentText={accentText}
               >
                 <form onSubmit={handleSubmitProposal} className="p-5 sm:p-7 space-y-4 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -3161,7 +3408,7 @@ export default function App() {
                 06 // CONTACT &amp; SUGGESTIONS
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
-                Get in Touch or Send a Suggestion
+                <ScrambleText text="Get in Touch" />
               </h2>
               <p className={cx('text-xs sm:text-sm mt-1 leading-relaxed', bodyText)}>
                 Want to suggest a topic, recommend a speaker, or ask a question? Fill out the form below to draft an
@@ -3170,8 +3417,8 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div
-                data-pet-card="true"
+              <SpotlightCard
+                isDark={isDark}
                 className={cx(
                   'p-5 rounded-md border space-y-2 transition-all duration-300 hover:-translate-y-0.5',
                   cardSurface,
@@ -3185,10 +3432,10 @@ export default function App() {
                   <br />
                   IISER Bhopal, Bhauri, Bhopal, MP 462066
                 </p>
-              </div>
+              </SpotlightCard>
 
-              <div
-                data-pet-card="true"
+              <SpotlightCard
+                isDark={isDark}
                 className={cx(
                   'p-5 rounded-md border space-y-2 transition-all duration-300 hover:-translate-y-0.5',
                   cardSurface,
@@ -3216,7 +3463,7 @@ export default function App() {
                     </a>
                   </div>
                 </div>
-              </div>
+              </SpotlightCard>
             </div>
 
             {suggestionStatus === 'drafted' ? (
@@ -3226,7 +3473,6 @@ export default function App() {
                 isDark={isDark}
                 cardSurface={cardSurface}
                 mutedText={mutedText}
-                accentText={accentText}
               >
                 <div className="p-5 sm:p-8 space-y-5">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -3290,7 +3536,6 @@ export default function App() {
                 isDark={isDark}
                 cardSurface={cardSurface}
                 mutedText={mutedText}
-                accentText={accentText}
               >
                 <form onSubmit={handleSubmitSuggestion} className="p-5 sm:p-7 space-y-4 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -3388,6 +3633,64 @@ export default function App() {
       </main>
 
       {/* ========================================================= */}
+      {/* COMMAND PALETTE MODAL (CMD+K / CTRL+K)                    */}
+      {/* ========================================================= */}
+      {isCmdOpen && (
+        <div
+          onClick={() => setIsCmdOpen(false)}
+          className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 p-3 bg-black/75 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={cx(
+              'w-full max-w-xl rounded-md border shadow-2xl overflow-hidden',
+              isDark ? 'bg-[#060d09]/98 border-[#00ff66] text-[#e6f7ec]' : 'bg-[#fafcf8]/98 border-[#0d6e45] text-[#102218]'
+            )}
+          >
+            <div className={cx('px-4 py-3 border-b flex items-center gap-2', isDark ? 'border-[#193827]' : 'border-[#c5d7ca]')}>
+              <span className={cx('font-bold text-xs', accentText)}>&gt;_</span>
+              <input
+                autoFocus
+                type="text"
+                placeholder="Jump to page, search talk, or run command..."
+                value={cmdQuery}
+                onChange={(e) => setCmdQuery(e.target.value)}
+                className="flex-1 bg-transparent outline-none text-xs sm:text-sm"
+              />
+              <button onClick={() => setIsCmdOpen(false)} className={cx('text-[10px] px-2 py-0.5 rounded font-bold', neutralBtn)}>
+                ESC
+              </button>
+            </div>
+
+            <div className={cx('max-h-80 overflow-y-auto divide-y', isDark ? 'divide-[#13291c]' : 'divide-[#d4e2d7]')}>
+              {cmdMatches.length === 0 ? (
+                <div className={cx('p-5 text-xs text-center', mutedText)}>No matching commands or talks.</div>
+              ) : (
+                cmdMatches.map((item, idx) => (
+                  <button
+                    key={idx}
+                    onClick={item.action}
+                    className={cx(
+                      'w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors text-xs',
+                      isDark ? 'hover:bg-[#0c2116]' : 'hover:bg-[#e6f2ea]'
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold truncate">{item.label}</div>
+                      <div className={cx('text-[10px] truncate', mutedText)}>{item.desc}</div>
+                    </div>
+                    <span className={cx('text-[10px] font-bold px-2 py-0.5 rounded border flex-shrink-0', isDark ? 'border-[#1f422f] text-[#00ff66]' : 'border-[#b8ccb9] text-[#0d6e45]')}>
+                      {item.type}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
       {/* MODAL: TALK DETAILS & ABSTRACT VIEWER (WITH FULL POSTER)  */}
       {/* ========================================================= */}
       {activeModalTalk && (
@@ -3444,7 +3747,6 @@ export default function App() {
             <p className={cx('text-xs font-bold mt-1.5', accentText)}>Speaker: {activeModalTalk.speaker}</p>
             <p className={cx('text-[11px]', mutedText)}>{activeModalTalk.affiliation}</p>
 
-            {/* Full Square Poster Preview inside Modal */}
             <div
               className={cx(
                 'my-5 w-full max-w-sm mx-auto aspect-square p-2 rounded border flex items-center justify-center',
